@@ -614,7 +614,24 @@ cmAccountButton?.addEventListener("click",cmOpen);
 document.getElementById("cmAuthClose")?.addEventListener("click",()=>cmBackdrop.classList.remove("open"));
 cmBackdrop?.addEventListener("click",e=>{if(e.target===cmBackdrop)cmBackdrop.classList.remove("open");});
 document.getElementById("cmAuthToggle")?.addEventListener("click",()=>{cmAuthMode=cmAuthMode==="signin"?"signup":"signin";document.getElementById("cmAuthTitle").textContent=cmAuthMode==="signup"?"Konto erstellen":"Dein persönliches Konto";document.getElementById("cmAuthSubmit").textContent=cmAuthMode==="signup"?"Registrieren":"Anmelden";document.getElementById("cmAuthToggle").textContent=cmAuthMode==="signup"?"Zum Login":"Konto erstellen";document.getElementById("cmAuthPassword").autocomplete=cmAuthMode==="signup"?"new-password":"current-password";cmStatus("");});
-document.getElementById("cmAuthSubmit")?.addEventListener("click",async()=>{if(!cmSupabase){cmStatus("Supabase wird noch geladen.");return;}const email=document.getElementById("cmAuthEmail").value.trim(),password=document.getElementById("cmAuthPassword").value;if(!email||password.length<8){cmStatus("Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.");return;}const b=document.getElementById("cmAuthSubmit");b.disabled=true;cmStatus("Bitte warten …");try{if(cmAuthMode==="signup"){const {data,error}=await cmSupabase.auth.signUp({email,password});if(error)throw error;if(data.session){cmStatus("Registrierung gestartet. Bitte bestätige zuerst deine E-Mail und melde dich danach an.");}else{const {data,error}=await cmSupabase.auth.signInWithPassword({email,password});if(error)throw error;}}catch(e){cmStatus(e.message||"Anmeldung fehlgeschlagen.");}finally{b.disabled=false;}});
+document.getElementById("cmAuthSubmit")?.addEventListener("click",async()=>{
+  if(!cmSupabase){cmStatus("Supabase wird noch geladen.");return;}
+  const email=document.getElementById("cmAuthEmail").value.trim();
+  const password=document.getElementById("cmAuthPassword").value;
+  if(!email||password.length<8){cmStatus("Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.");return;}
+  const b=document.getElementById("cmAuthSubmit");b.disabled=true;cmStatus("Bitte warten …");
+  try{
+    if(cmAuthMode==="signup"){
+      const {data,error}=await cmSupabase.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+      if(error)throw error;
+      cmStatus(data.session?"Konto erstellt. Anmeldung wird vorbereitet …":"Bitte bestätige deine E-Mail. Danach kannst du dich hier anmelden.");
+    }else{
+      const {error}=await cmSupabase.auth.signInWithPassword({email,password});
+      if(error)throw error;
+    }
+  }catch(e){cmStatus(e.message||"Anmeldung fehlgeschlagen.");}
+  finally{b.disabled=false;}
+});
 document.getElementById("cmAuthLogout")?.addEventListener("click",async()=>{if(!cmSupabase)return;const {error}=await cmSupabase.auth.signOut();if(error)cmStatus(error.message);else{cmUser=null;cmCloudReady=false;cmUpdateAccountButton();cmStatus("Abgemeldet. Lokale Daten bleiben auf diesem Gerät.");}});
 
 /* CHESS MASTERY: PWA-Updateverwaltung.
