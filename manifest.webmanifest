@@ -1,0 +1,16 @@
+{
+  "id": ".",
+  "name": "CHESS MASTERY",
+  "short_name": "Chess Mastery",
+  "description": "Deine persönliche Schach-Trainings-App",
+  "lang": "de-DE",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e120f",
+  "theme_color": "#101510",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
