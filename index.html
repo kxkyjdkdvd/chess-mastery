@@ -593,7 +593,6 @@ function renderProgress(){const doneVariants=Object.values(data.v2Done||{}).filt
 // Start screen and optional PWA service worker (requires HTTPS or localhost).
 applyAppearance();
 const V2_VALIDATED_VARIATIONS=validateOpeningLibrary();
-cmInit();
 render();
 
 
@@ -694,6 +693,10 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
     }
   });
 }
+
+
+// Supabase erst starten, nachdem Konfiguration und Auth-Handler initialisiert sind.
+cmInit();
 
 </script>
 </body>
