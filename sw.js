@@ -1,61 +1,90 @@
+/* CHESS MASTERY PWA Service Worker – Release 4.1.0.
+   Neue App-Shell wird beim Installieren vorgeladen.
+   Absichtlich KEIN skipWaiting(): die neue Version aktiviert sich erst,
+   wenn alle Fenster mit der alten Version geschlossen wurden.
+   App-Daten (localStorage / IndexedDB) werden niemals angefasst. */
+"use strict";
 
-const CACHE_NAME = "chess-mastery-v2";
+const CACHE_NAME = "chess-mastery-shell-4.1.0";
+const APP_CACHE_PREFIX = "chess-mastery-shell-";
+const LEGACY_APP_CACHES = new Set(["chess-mastery-v2"]);
 
-const APP_FILES = [
-  "./",
-  "./index.html",
-  "./manifest.webmanifest",
-  "./icon.svg"
+const APP_SHELL = [
+  "./?v=4.1.0",
+  "./index.html?v=4.1.0",
+  "./manifest.webmanifest?v=4.1.0",
+  "./icon.svg?v=4.1.0"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(APP_FILES)
-    )
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
   );
-  self.skipWaiting();
+  // Kein self.skipWaiting(): Update-Hinweis anzeigen und auf den nächsten Start warten.
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) =>
-            key.startsWith("chess-mastery-") &&
-            key !== CACHE_NAME
-          )
-          .map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const cacheNames = await caches.keys();
+    await Promise.all(
+      cacheNames
+        .filter((name) =>
+          name !== CACHE_NAME &&
+          (name.startsWith(APP_CACHE_PREFIX) || LEGACY_APP_CACHES.has(name))
+        )
+        .map((name) => caches.delete(name))
+    );
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
-
   if (request.method !== "GET") return;
 
-  const url = new URL(request.url);
+  const requestUrl = new URL(request.url);
+  const scopeUrl = new URL(self.registration.scope);
 
-  if (url.origin !== self.location.origin) return;
+  if (
+    requestUrl.origin !== scopeUrl.origin ||
+    !requestUrl.pathname.startsWith(scopeUrl.pathname)
+  ) {
+    return;
+  }
 
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) =>
-            cache.put(request, copy)
-          );
-        }
-        return response;
-      })
-      .catch(async () => {
-        const cached = await caches.match(request);
-        return cached || Response.error();
-      })
-  );
+  const rootUrl = new URL("./?v=4.1.0", scopeUrl);
+  const indexUrl = new URL("./index.html?v=4.1.0", scopeUrl);
+  const manifestUrl = new URL("./manifest.webmanifest?v=4.1.0", scopeUrl);
+  const iconUrl = new URL("./icon.svg?v=4.1.0", scopeUrl);
+  const shellPaths = new Set([
+    rootUrl.pathname,
+    indexUrl.pathname,
+    manifestUrl.pathname,
+    iconUrl.pathname
+  ]);
+
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached =
+        await cache.match(request, { ignoreSearch: true }) ||
+        await cache.match(indexUrl.href, { ignoreSearch: true }) ||
+        await cache.match(rootUrl.href, { ignoreSearch: true });
+
+      if (cached) return cached;
+
+      const response = await fetch(request);
+      if (response.ok) await cache.put(request, response.clone());
+      return response;
+    })());
+    return;
+  }
+
+  if (shellPaths.has(requestUrl.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request, { ignoreSearch: true });
+      return cached || fetch(request);
+    })());
+  }
 });
