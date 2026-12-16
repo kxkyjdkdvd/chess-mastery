@@ -118,13 +118,23 @@
     @media(max-width:850px){.v4-plan{grid-template-columns:1fr}.v4-small-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:480px){.v4-tools .btn{flex:1 1 calc(50% - 8px)}.v4-small-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+  
+    /* CHESS MASTERY: Hinweis auf ein vorgeladenes App-Update. */
+    .cm-update-notice{position:fixed;z-index:1000;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;display:none;align-items:center;gap:12px;padding:13px 15px;border:1px solid #719767;border-radius:16px;background:#1a2a1c;color:#edf4ed;box-shadow:0 12px 40px #000b}
+    .cm-update-notice.is-visible{display:flex}
+    .cm-update-symbol{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#2c432d;color:#c9efb2;font-size:20px;font-weight:900}
+    .cm-update-copy{flex:1;min-width:0}
+    .cm-update-copy strong{display:block;font-size:12px;margin-bottom:3px}
+    .cm-update-copy small{display:block;color:#bfd0c0;font-size:11px;line-height:1.45}
+    .cm-update-dismiss{border:1px solid #587252;border-radius:10px;background:#263a27;color:#e5f1e2;padding:8px 11px;font-size:11px;font-weight:800}
+
   </style>
 </head>
 <body>
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="brandmark">♞</div><span>CHESS MASTERY</span></div>
-    <div class="top-right"><span class="status-pill">PERSONAL TRAINING V4 · UPDATE TEST</span><button class="settings-top-btn" data-page="settings" aria-label="Einstellungen">⚙ <span>Einstellungen</span></button><div class="avatar">♙</div></div>
+    <div class="top-right"><span class="status-pill">PERSONAL TRAINING V4 · 4.1.0</span><button class="settings-top-btn" data-page="settings" aria-label="Einstellungen">⚙ <span>Einstellungen</span></button><div class="avatar">♙</div></div>
   </header>
   <div class="layout">
     <aside class="sidebar" aria-label="Hauptnavigation">
@@ -580,7 +590,68 @@ function renderProgress(){const doneVariants=Object.values(data.v2Done||{}).filt
 applyAppearance();
 const V2_VALIDATED_VARIATIONS=validateOpeningLibrary();
 render();
-if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+
+/* CHESS MASTERY: PWA-Updateverwaltung.
+   Der Service Worker lädt neue App-Dateien vor und wartet bis zum nächsten App-Start.
+   Lokale Lernstände werden von diesem Mechanismus nicht gelesen oder gelöscht. */
+const CHESS_MASTERY_RELEASE = "4.1.0";
+
+function chessMasteryShowUpdateNotice() {
+  let notice = document.getElementById("cmUpdateNotice");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "cmUpdateNotice";
+    notice.className = "cm-update-notice";
+    notice.setAttribute("role", "status");
+    notice.setAttribute("aria-live", "polite");
+    notice.innerHTML =
+      '<span class="cm-update-symbol" aria-hidden="true">↑</span>' +
+      '<span class="cm-update-copy"><strong>Update verfügbar</strong>' +
+      '<small>Version ' + CHESS_MASTERY_RELEASE + ' wurde im Hintergrund geladen und wird beim nächsten Öffnen aktiviert.</small></span>' +
+      '<button class="cm-update-dismiss" type="button" aria-label="Hinweis schließen">OK</button>';
+    notice.querySelector("button").addEventListener("click", () => {
+      notice.classList.remove("is-visible");
+    });
+    document.body.appendChild(notice);
+  }
+  notice.classList.add("is-visible");
+}
+
+function chessMasteryWatchForUpdates(registration) {
+  if (registration.waiting && navigator.serviceWorker.controller) {
+    chessMasteryShowUpdateNotice();
+  }
+
+  registration.addEventListener("updatefound", () => {
+    const installingWorker = registration.installing;
+    if (!installingWorker) return;
+
+    installingWorker.addEventListener("statechange", () => {
+      if (
+        installingWorker.state === "installed" &&
+        navigator.serviceWorker.controller
+      ) {
+        chessMasteryShowUpdateNotice();
+      }
+    });
+  });
+}
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js", {
+        updateViaCache: "none"
+      });
+      chessMasteryWatchForUpdates(registration);
+      // Bei jedem App-Start aktiv nach einer neu veröffentlichten Worker-Version suchen.
+      registration.update().catch(() => {});
+    } catch (error) {
+      console.warn("CHESS MASTERY: Service-Worker-Updateprüfung fehlgeschlagen.", error);
+    }
+  });
+}
+
 </script>
 </body>
 </html>
