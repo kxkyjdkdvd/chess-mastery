@@ -84,7 +84,7 @@
     .v3-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
     .v3-select,.v3-input{background:#101710;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;max-width:100%}
     .v3-select{min-width:130px}.v3-input{width:100%}
-    .v3-status{font-size:12px;color:var(--muted);padding:10px 12px;background:#ffffff06;border:1px solid var(--line);border-radius:11px;margin:10px 0}
+    .v3-status{font-size:12px;color:var(--muted);padding:10px 12px;background:#ffffff06;border:1px solid var(--line);border-radius:11px;margin:10px 0}.engine-board-status{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}.engine-retry-board{margin-top:0}
     .v3-eval{font-size:27px;font-weight:850;color:var(--green);font-variant-numeric:tabular-nums}
     .v3-line{padding:10px;border:1px solid var(--line);border-radius:11px;margin-top:8px;background:#ffffff04;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
     .v3-line strong{color:var(--green)}
@@ -207,7 +207,7 @@ body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),r
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="brandmark">♞</div><span>CHESS MASTERY</span></div>
-    <div class="top-right"><span class="status-pill">PERSONAL TRAINING V4 · <span id="cmVersionLabel">4.2.4</span></span><button class="cm-auth-btn" id="cmAccountButton" type="button">Anmelden</button><button class="settings-top-btn" data-page="settings" aria-label="Einstellungen">⚙ <span>Einstellungen</span></button><div class="avatar">♙</div></div>
+    <div class="top-right"><span class="status-pill">PERSONAL TRAINING V4 · <span id="cmVersionLabel">4.5.0</span></span><button class="cm-auth-btn" id="cmAccountButton" type="button">Anmelden</button><button class="settings-top-btn" data-page="settings" aria-label="Einstellungen">⚙ <span>Einstellungen</span></button><div class="avatar">♙</div></div>
   </header>
   <div class="layout">
     <aside class="sidebar" aria-label="Hauptnavigation">
@@ -630,43 +630,78 @@ function exportData(){const blob=new Blob([JSON.stringify({app:'CHESS MASTERY',v
 function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfortschritt wirklich zurücksetzen?'))return;data={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS))};for(const card of V4_TACTIC_CARDS)data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};saveData();renderProgress();toast('Lernfortschritt zurückgesetzt.');}
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.4.2';
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.5.0';
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
-function engineLog(text){const el=document.getElementById('engineStatus');if(el)el.textContent=text;}
+let engineStatusMessage='Wähle deine Farbe und starte eine Partie.';
+function engineLog(message){
+ engineStatusMessage=String(message||'');
+ const status=document.getElementById('engineStatus');
+ if(status)status.textContent=engineStatusMessage;
+}
+function setEngineRetryVisible(visible){
+ const button=document.getElementById('engineRetryBoard');
+ if(button)button.hidden=!visible;
+}
 function engineFail(message){
- engineFailure=String(message||'Unbekannter Ladefehler').slice(0,400);engineReady=false;engineBusy=false;
- clearTimeout(engineInitTimer);engineInitTimer=null;clearTimeout(engineSearchTimer);engineSearchTimer=null;
+ engineFailure=String(message||'Unbekannter Ladefehler').slice(0,500);
+ engineReady=false;engineBusy=false;
+ clearTimeout(engineInitTimer);engineInitTimer=null;
+ clearTimeout(engineSearchTimer);engineSearchTimer=null;
  const failedWorker=engineWorker;engineWorker=null;
- if(failedWorker){failedWorker.onmessage=null;failedWorker.onerror=null;failedWorker.onmessageerror=null;try{failedWorker.terminate();}catch(e){}}
- const messageText='Stockfish antwortet nicht: '+engineFailure+'. Du kannst die Engine erneut laden.';
- engineLog(messageText);const retry=document.getElementById('engineRetry');if(retry)retry.hidden=false;
+ if(failedWorker){
+  failedWorker.onmessage=null;failedWorker.onerror=null;failedWorker.onmessageerror=null;
+  try{failedWorker.terminate();}catch(e){}
+ }
+ const messageText='Stockfish-Fehler: '+engineFailure+'. Tippe unter dem Brett auf „Engine erneut laden“.';
+ engineLog(messageText);setEngineRetryVisible(true);
  if(typeof cmChessComStatus==='function')cmChessComStatus(messageText);
 }
 function ensureEngine(){
  if(engineWorker)return true;
- if(!/^https?:$/.test(location.protocol)){engineLog('Stockfish benötigt die HTTPS-Version dieser App.');return false;}
+ if(!/^https?:$/.test(location.protocol)){
+  engineLog('Stockfish benötigt die HTTPS-Version dieser App.');
+  return false;
+ }
  try{
-  engineFailure='';const retry=document.getElementById('engineRetry');if(retry)retry.hidden=true;
+  engineFailure='';setEngineRetryVisible(false);
   const worker=new Worker(V3_ENGINE_URL);engineWorker=worker;
   worker.onmessage=e=>{if(engineWorker===worker)engineMessage(String(e.data||''));};
-  worker.onerror=e=>{if(engineWorker===worker)engineFail(e&&e.message?'Worker-Fehler: '+e.message:'Worker oder WASM-Datei konnte nicht geladen werden.');};
-  worker.onmessageerror=()=>{if(engineWorker===worker)engineFail('Die Engine-Antwort konnte nicht gelesen werden.');};
-  engineLog('Stockfish und WASM werden geladen …');
-  engineInitTimer=setTimeout(()=>{if(engineWorker===worker&&!engineReady)engineFail('Keine vollständige UCI-Startantwort innerhalb von 30 Sekunden erhalten.');},30000);
+  worker.onerror=e=>{
+   if(engineWorker===worker)engineFail(e&&e.message?'Worker-Fehler: '+e.message:'Worker oder WASM-Datei konnte nicht geladen werden.');
+  };
+  worker.onmessageerror=()=>{
+   if(engineWorker===worker)engineFail('Die Engine-Antwort konnte nicht gelesen werden.');
+  };
+  engineLog('Worker gestartet. Lade Stockfish und die WASM-Datei …');
+  engineInitTimer=setTimeout(()=>{
+   if(engineWorker===worker&&!engineReady)engineFail('Nach 45 Sekunden kam keine vollständige UCI-Startantwort an.');
+  },45000);
   return true;
- }catch(err){engineFail('Engine-Start fehlgeschlagen: '+(err&&err.message?err.message:String(err)));return false;}
+ }catch(err){
+  engineFail('Engine-Start fehlgeschlagen: '+(err&&err.message?err.message:String(err)));
+  return false;
+ }
 }
 function retryEngine(){
- if(engineWorker){try{engineWorker.terminate();}catch(e){}engineWorker=null;}
- engineReady=false;engineBusy=false;engineFailure='';clearTimeout(engineInitTimer);clearTimeout(engineSearchTimer);engineInitTimer=null;engineSearchTimer=null;
- if(ensureEngine())engineLog('Stockfish wird erneut geladen …');
+ if(engineWorker){
+  const oldWorker=engineWorker;engineWorker=null;
+  oldWorker.onmessage=null;oldWorker.onerror=null;oldWorker.onmessageerror=null;
+  try{oldWorker.terminate();}catch(e){}
+ }
+ engineReady=false;engineBusy=false;engineFailure='';
+ clearTimeout(engineInitTimer);clearTimeout(engineSearchTimer);
+ engineInitTimer=null;engineSearchTimer=null;
+ engineLog('Neuer Startversuch: Stockfish wird geladen …');
+ setEngineRetryVisible(false);
+ ensureEngine();
 }
 function engineMessage(line){
- if(line==='sf-ready'){clearTimeout(engineInitTimer);engineInitTimer=null;if(engineWorker)engineWorker.postMessage('uci');engineLog('Stockfish bereit; UCI wird gestartet …');return;}
+ if(line.slice(0,7)==='status '){engineLog(line.slice(7));return;}
+ if(line==='sf-loaded'||line==='sf-ready'){clearTimeout(engineInitTimer);engineInitTimer=null;if(engineWorker)engineWorker.postMessage('uci');engineLog('Stockfish bereit; UCI wird gestartet …');return;}
  if(line.startsWith('error ')){engineFail(line.replace(/^error\s*/,''));cmChessComAnalysisRunning=false;return;}
- if(line==='uciok'){clearTimeout(engineInitTimer);engineInitTimer=setTimeout(()=>{if(engineWorker&&!engineReady)engineFail('Stockfish hat nach uciok nicht mit readyok geantwortet.');},15000);engineWorker.postMessage('setoption name Threads value 1');engineWorker.postMessage('setoption name Hash value 64');engineWorker.postMessage('setoption name MultiPV value 3');engineWorker.postMessage('isready');return;}
- if(line==='readyok'){clearTimeout(engineInitTimer);engineInitTimer=null;engineReady=true;engineFailure='';const retry=document.getElementById('engineRetry');if(retry)retry.hidden=true;engineLog('Stockfish ist bereit.');if(engineTask)sendEngineTask();return;}
+ if(line==='uciok'){clearTimeout(engineInitTimer);engineInitTimer=setTimeout(()=>{if(engineWorker&&!engineReady)engineFail('Stockfish hat nach uciok nicht mit readyok geantwortet.');},15000);engineWorker.postMessage('setoption name Hash value 64');engineWorker.postMessage('setoption name MultiPV value 3');engineWorker.postMessage('isready');return;}
+ if(line==='readyok'){clearTimeout(engineInitTimer);engineInitTimer=null;engineReady=true;engineFailure='';setEngineRetryVisible(false);engineLog('Stockfish ist bereit.');if(engineTask)sendEngineTask();return;}
  if(line.startsWith('info ')){
   const mp=Number((line.match(/\bmultipv (\d+)/)||[])[1]||1),cp=(line.match(/\bscore cp (-?\d+)/)||[])[1],mate=(line.match(/\bscore mate (-?\d+)/)||[])[1],pv=(line.match(/\bpv (.+)$/)||[])[1];
   if(pv){engineLines[mp-1]={cp:cp===undefined?null:Number(cp),mate:mate===undefined?null:Number(mate),pv:pv.trim().split(/\s+/)};if(engineTask?.kind==='analysis')renderAnalysisResults();}
@@ -708,18 +743,38 @@ function sendEngineTask(){
  if(!engineReady||!engineTask)return;
  clearTimeout(engineSearchTimer);engineLines=[];engineBusy=true;const t=engineTask;const bulk=t.kind==='chesscom-review';
  try{
+  parseFen(t.fen);
   engineWorker.postMessage('setoption name MultiPV value '+(bulk?1:3));
   engineWorker.postMessage('setoption name Skill Level value '+(bulk?20:Math.max(0,Math.min(20,engineStrength))));
   engineWorker.postMessage('position fen '+t.fen);
   engineWorker.postMessage('go depth '+(t.depth||(bulk?7:11)));
-  engineSearchTimer=setTimeout(()=>{if(engineBusy&&engineTask===t)engineFail('Keine bestmove-Antwort innerhalb von 45 Sekunden.');},45000);
+  engineSearchTimer=setTimeout(()=>{if(engineBusy&&engineTask===t)engineFail('Keine bestmove-Antwort innerhalb von 60 Sekunden.');},45000);
   if(t.kind==='move')engineLog('Stockfish berechnet deinen Gegnerzug …');
   else if(bulk)cmChessComStatus('Analysiere '+cmChessComCurrentLabel()+' …');
   else engineLog('Stellung wird analysiert …');
  }catch(error){engineFail('UCI-Befehl konnte nicht gesendet werden: '+String(error&&error.message||error));}
 }
 function requestEngine(kind,position,depth){if(!ensureEngine())return;engineTask={kind,fen:position,depth};if(engineReady)sendEngineTask();}
-function startEngineGame(reset=false){engineGameHistory=[];engineGameMoves=[];enginePuzzleMode=false;game=parseFen(START_FEN);selected=-1;lastMove=null;pendingPromotion=null;history=[];engineLines=[];engineLastEval=null;const c=document.getElementById('engineColor');if(c)enginePlayerSide=Number(c.value);const st=document.getElementById('engineStrength');if(st)engineStrength=Number(st.value);const sty=document.getElementById('engineStyle');if(sty)engineStyle=sty.value;renderEngine();if(!ensureEngine())return;if(game.t!==enginePlayerSide)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));}
+function startEngineGame(reset=false){
+ if(engineWorker){
+  const oldWorker=engineWorker;engineWorker=null;
+  oldWorker.onmessage=null;oldWorker.onerror=null;oldWorker.onmessageerror=null;
+  try{oldWorker.terminate();}catch(e){}
+ }
+ clearTimeout(engineInitTimer);clearTimeout(engineSearchTimer);
+ engineInitTimer=null;engineSearchTimer=null;
+ engineReady=false;engineBusy=false;engineTask=null;engineFailure='';
+ engineGameHistory=[];engineGameMoves=[];enginePuzzleMode=false;
+ game=parseFen(START_FEN);selected=-1;lastMove=null;pendingPromotion=null;history=[];
+ engineLines=[];engineLastEval=null;
+ const c=document.getElementById('engineColor');if(c)enginePlayerSide=Number(c.value);
+ const st=document.getElementById('engineStrength');if(st)engineStrength=Number(st.value);
+ const sty=document.getElementById('engineStyle');if(sty)engineStyle=sty.value;
+ engineStatusMessage='Neue Partie gestartet. Stockfish wird vorbereitet …';
+ renderEngine();
+ if(!ensureEngine())return;
+ if(game.t!==enginePlayerSide)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));
+}
 function enginePushMove(m,who){const before=cloneGame(game);const label=san(game,m),beforeFen=fen(game);game=apply(game,m);lastMove=[m[0],m[1]];engineGameHistory.push({before,who});engineGameMoves.push({san:label,uci:uci(m),who,beforeFen});data.moves=(data.moves||0)+1;saveData();}
 function engineBoardClick(i){if(enginePuzzleMode){if(!game||status(game).done||pendingPromotion)return;const ms=legal(game);if(selected>=0){const opts=ms.filter(m=>m[0]===selected&&m[1]===i);if(opts.length){const chosen=opts.find(m=>uci(m)==='h5f7');if(chosen){enginePushMove(chosen,'player');enginePuzzleMode=false;renderEngine();engineLog('Richtig: Dame nimmt auf f7 matt. Das Motiv ist das unterstützte Mattbild auf f7.');return;}engineLog('Noch nicht. Prüfe Schachs, Schlagzüge und die Deckung des Königs.');selected=-1;renderEngine();return;}}if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderEngine();}return;}if(!game||engineBusy||status(game).done||game.t!==enginePlayerSide||pendingPromotion)return;const ms=legal(game);if(selected>=0){const opts=ms.filter(m=>m[0]===selected&&m[1]===i);if(opts.length>1){pendingPromotion=opts;renderPromotion();return;}if(opts.length===1){enginePushMove(opts[0],'player');selected=-1;renderEngine();if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));else engineLog(status(game).text);return;}}if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderEngine();}}
 function engineUndo(){if(!engineGameHistory.length||engineBusy)return;let n=0;do{const x=engineGameHistory.pop();game=cloneGame(x.before);engineGameMoves.pop();n++;}while(engineGameHistory.length&&game.t!==enginePlayerSide&&n<2);selected=-1;lastMove=null;renderEngine();engineLog('Letzten Zug zurückgenommen.');}
@@ -731,8 +786,8 @@ function renderGameReviewResults(){if(engineReviewRunning)return '<div class="v3
 function renderEngine(){
  const active=!!game;const st=active?status(game):null;
  main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">STOCKFISH 19 · ENGINE SPARRING</div><h1 class="h1">Spiele. Prüfe. Verstehe.</h1><p class="sub">Ein echter Engine-Gegner statt vorgetäuschter Spielstile. Schwierigkeitsstufe und Kandidaten-Auswahl sind einstellbar.</p></div>
- <div class="v3-panel"><div class="grid three"><label>Du spielst<select class="v3-select" id="engineColor"><option value="1" ${enginePlayerSide===1?'selected':''}>Weiß</option><option value="-1" ${enginePlayerSide===-1?'selected':''}>Schwarz</option></select></label><label>Engine-Stärke<select class="v3-select" id="engineStrength">${[2,4,6,8,10,12,14,16,18,20].map(x=>`<option value="${x}" ${engineStrength===x?'selected':''}>${['','', 'Sehr leicht','', 'Leicht','', 'Locker','', 'Mittel','', 'Anspruchsvoll','', 'Stark','', 'Sehr stark','', 'Experte','', 'Sehr schwer','', 'Maximal'][x]||'Stufe '+x}</option>`).join('')}</select></label><label>Spielstil-Auswahl<select class="v3-select" id="engineStyle"><option value="balanced" ${engineStyle==='balanced'?'selected':''}>Beste Engine-Linie</option><option value="aggressive" ${engineStyle==='aggressive'?'selected':''}>Etwas unberechenbarer</option><option value="solid" ${engineStyle==='solid'?'selected':''}>Alternative Top-Linie</option></select></label></div><div class="v3-controls"><button class="btn primary" data-action="engine-start">Neue Partie</button><button class="btn" data-action="engine-undo" ${!engineGameHistory.length||engineBusy?'disabled':''}>↶ Zurück</button><button class="btn" data-action="engine-reset" ${!active?'disabled':''}>Neustart</button><button class="btn" data-action="engine-pgn" ${!engineGameMoves.length?'disabled':''}>PGN exportieren</button><button class="btn" data-action="engine-analyze" ${!active||engineBusy?'disabled':''}>Stellung analysieren</button><button class="btn" data-action="engine-review" ${!engineGameMoves.some(m=>m.who==='player')||engineBusy?'disabled':''}>Meine Züge prüfen</button></div><div id="engineStatus" class="v3-status">${engineFailure?'Stockfish konnte nicht geladen werden.':(active?(st.done?st.text:(game.t===enginePlayerSide?'Du bist am Zug.':'Engine am Zug.')):'Stelle deine Spieloptionen ein und starte eine Partie.')}</div><button id="engineRetry" class="btn small" data-action="engine-retry" ${engineFailure?'':'hidden'}>Engine erneut laden</button></div>
- ${active?`<div class="v3-grid" style="margin-top:16px"><section class="board-card"><div class="board-top"><div class="board-title">${enginePuzzleMode?'Matt-in-einem-Aufgabe':(game.t===1?'Weiß':'Schwarz')+' am Zug'}</div><span class="tag muted">${st.text}</span></div><div class="board-frame">${renderBoard()}</div><div class="board-bottom"><span class="turn-text">Tippe deine Figur und dann das Zielfeld.</span></div><div class="v3-moves">${engineGameMoves.map((m,i)=>`<span class="v3-move"><span class="num">${Math.floor(i/2)+1}${i%2? '…':'.'}</span>${safe(m.san)}</span>`).join('')}</div></section><aside class="v3-panel lesson-info"><div class="eyebrow">PARTIE-COACH</div><h3>Denke in Kandidatenzügen</h3><p class="v3-note">Vor jedem Zug: Was droht? Welche Schachs, Schlagzüge und direkten Drohungen gibt es? Was ist die beste Antwort des Gegners?</p><div class="v3-stat-grid"><div class="v3-stat"><b>${engineGameMoves.length}</b><span>Halbzüge</span></div><div class="v3-stat"><b>${engineGameMoves.filter(x=>x.who==='player').length}</b><span>Deine Züge</span></div><div class="v3-stat"><b>${engineGameHistory.length}</b><span>Historie</span></div></div><div class="v3-controls"><button class="btn small" data-action="engine-analyze">Diese Stellung analysieren</button></div><div class="v3-note">Die Engine-Bewertung ist eine technische Schätzung der Stellung, keine Garantie für das Ergebnis. Nach der Partie solltest du besonders die kritischen Entscheidungen prüfen.</div><div id="gameReviewResults">${renderGameReviewResults()}</div></aside></div>`:`<div class="v3-panel" style="margin-top:16px"><h3>So funktioniert das Sparring</h3><p class="v3-note">Wähle deine Farbe und Schwierigkeit. Wenn du Schwarz wählst, spielt die Engine den ersten Zug. Die Partie bleibt lokal in deinem Browser, solange du sie nicht exportierst.</p></div>`}`;
+ <div class="v3-panel"><div class="grid three"><label>Du spielst<select class="v3-select" id="engineColor"><option value="1" ${enginePlayerSide===1?'selected':''}>Weiß</option><option value="-1" ${enginePlayerSide===-1?'selected':''}>Schwarz</option></select></label><label>Engine-Stärke<select class="v3-select" id="engineStrength">${[2,4,6,8,10,12,14,16,18,20].map(x=>`<option value="${x}" ${engineStrength===x?'selected':''}>${['','', 'Sehr leicht','', 'Leicht','', 'Locker','', 'Mittel','', 'Anspruchsvoll','', 'Stark','', 'Sehr stark','', 'Experte','', 'Sehr schwer','', 'Maximal'][x]||'Stufe '+x}</option>`).join('')}</select></label><label>Spielstil-Auswahl<select class="v3-select" id="engineStyle"><option value="balanced" ${engineStyle==='balanced'?'selected':''}>Beste Engine-Linie</option><option value="aggressive" ${engineStyle==='aggressive'?'selected':''}>Etwas unberechenbarer</option><option value="solid" ${engineStyle==='solid'?'selected':''}>Alternative Top-Linie</option></select></label></div><div class="v3-controls"><button class="btn primary" data-action="engine-start">Neue Partie</button><button class="btn" data-action="engine-undo" ${!engineGameHistory.length||engineBusy?'disabled':''}>↶ Zurück</button><button class="btn" data-action="engine-reset" ${!active?'disabled':''}>Neustart</button><button class="btn" data-action="engine-pgn" ${!engineGameMoves.length?'disabled':''}>PGN exportieren</button><button class="btn" data-action="engine-analyze" ${!active||engineBusy?'disabled':''}>Stellung analysieren</button><button class="btn" data-action="engine-review" ${!engineGameMoves.some(m=>m.who==='player')||engineBusy?'disabled':''}>Meine Züge prüfen</button></div>
+ ${active?`<div class="v3-grid" style="margin-top:16px"><section class="board-card"><div class="board-top"><div class="board-title">${enginePuzzleMode?'Matt-in-einem-Aufgabe':(game.t===1?'Weiß':'Schwarz')+' am Zug'}</div><span class="tag muted">${st.text}</span></div><div class="board-frame">${renderBoard()}</div><div class="board-bottom"><span class="turn-text">Tippe deine Figur und dann das Zielfeld.</span></div><div id="engineStatus" class="v3-status engine-board-status" aria-live="polite">${safe(engineStatusMessage)}</div><button id="engineRetryBoard" class="btn small engine-retry-board" data-action="engine-retry" ${engineFailure?'':'hidden'}>Engine erneut laden</button><div class="v3-moves">${engineGameMoves.map((m,i)=>`<span class="v3-move"><span class="num">${Math.floor(i/2)+1}${i%2? '…':'.'}</span>${safe(m.san)}</span>`).join('')}</div></section><aside class="v3-panel lesson-info"><div class="eyebrow">PARTIE-COACH</div><h3>Denke in Kandidatenzügen</h3><p class="v3-note">Vor jedem Zug: Was droht? Welche Schachs, Schlagzüge und direkten Drohungen gibt es? Was ist die beste Antwort des Gegners?</p><div class="v3-stat-grid"><div class="v3-stat"><b>${engineGameMoves.length}</b><span>Halbzüge</span></div><div class="v3-stat"><b>${engineGameMoves.filter(x=>x.who==='player').length}</b><span>Deine Züge</span></div><div class="v3-stat"><b>${engineGameHistory.length}</b><span>Historie</span></div></div><div class="v3-controls"><button class="btn small" data-action="engine-analyze">Diese Stellung analysieren</button></div><div class="v3-note">Die Engine-Bewertung ist eine technische Schätzung der Stellung, keine Garantie für das Ergebnis. Nach der Partie solltest du besonders die kritischen Entscheidungen prüfen.</div><div id="gameReviewResults">${renderGameReviewResults()}</div></aside></div>`:`<div class="v3-panel" style="margin-top:16px"><h3>So funktioniert das Sparring</h3><p class="v3-note">Wähle deine Farbe und Schwierigkeit. Wenn du Schwarz wählst, spielt die Engine den ersten Zug. Die Partie bleibt lokal in deinem Browser, solange du sie nicht exportierst.</p></div>`}`;
  const c=document.getElementById('engineColor');if(c)c.addEventListener('change',()=>enginePlayerSide=Number(c.value));const stEl=document.getElementById('engineStrength');if(stEl)stEl.addEventListener('change',()=>engineStrength=Number(stEl.value));const sy=document.getElementById('engineStyle');if(sy)sy.addEventListener('change',()=>engineStyle=sy.value);
 }
 function runCurrentAnalysis(){if(!game)return;analysisFen=fen(game);currentPage='analysis';renderAnalysis();runFenAnalysis();updateNav();}
@@ -1352,7 +1407,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.4.2";
+const CHESS_MASTERY_RELEASE = "4.5.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
