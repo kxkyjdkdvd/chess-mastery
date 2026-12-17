@@ -6,6 +6,11 @@ on:
     paths:
       - "index.html"
       - "stockfish-worker.js"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "icon.svg"
+      - "README.md"
+      - "supabase/schema.sql"
       - "tests/stockfish-smoke.mjs"
       - ".github/workflows/stockfish-smoke.yml"
   workflow_dispatch:
