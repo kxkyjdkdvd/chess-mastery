@@ -1,18 +1,18 @@
-/* CHESS MASTERY PWA Service Worker – Release 4.5.0.
+/* CHESS MASTERY PWA Service Worker – Release 4.5.1.
    Neue App-Shell wird vorgeladen und danach sofort aktiviert.
    Navigationen laden online zuerst die aktuelle Seite; offline gilt der Cache.
    Trainingsdaten in localStorage / IndexedDB werden niemals angefasst. */
 "use strict";
 
-const CACHE_NAME = "chess-mastery-shell-4.5.0";
+const CACHE_NAME = "chess-mastery-shell-4.5.1";
 const APP_CACHE_PREFIX = "chess-mastery-shell-";
 const LEGACY_APP_CACHES = new Set(["chess-mastery-v2"]);
 
 const APP_SHELL = [
-  "./?v=4.5.0",
-  "./index.html?v=4.5.0",
-  "./manifest.webmanifest?v=4.5.0",
-  "./icon.svg?v=4.5.0"
+  "./?v=4.5.1",
+  "./index.html?v=4.5.1",
+  "./manifest.webmanifest?v=4.5.1",
+  "./icon.svg?v=4.5.1"
 ];
 
 self.addEventListener("message", (event) => {
@@ -59,10 +59,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const rootUrl = new URL("./?v=4.5.0", scopeUrl);
-  const indexUrl = new URL("./index.html?v=4.5.0", scopeUrl);
-  const manifestUrl = new URL("./manifest.webmanifest?v=4.5.0", scopeUrl);
-  const iconUrl = new URL("./icon.svg?v=4.5.0", scopeUrl);
+  const rootUrl = new URL("./?v=4.5.1", scopeUrl);
+  const indexUrl = new URL("./index.html?v=4.5.1", scopeUrl);
+  const manifestUrl = new URL("./manifest.webmanifest?v=4.5.1", scopeUrl);
+  const iconUrl = new URL("./icon.svg?v=4.5.1", scopeUrl);
   const shellPaths = new Set([
     rootUrl.pathname,
     indexUrl.pathname,
