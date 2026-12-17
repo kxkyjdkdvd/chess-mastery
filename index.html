@@ -735,7 +735,10 @@ document.getElementById("cmAuthSubmit")?.addEventListener("click",async()=>{
   }
   const email=document.getElementById("cmAuthEmail").value.trim();
   const password=document.getElementById("cmAuthPassword").value;
+  const chessName=(document.getElementById("cmChessComUsername").value||"").trim().replace(/^@/,"");
   if(!email||password.length<8){cmStatus("Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.");return;}
+  if(chessName&&!/^[A-Za-z0-9_-]{1,30}$/.test(chessName)){cmStatus("Bitte nur deinen Chess.com-Benutzernamen ohne Leerzeichen eingeben.");return;}
+  if(chessName){try{localStorage.setItem("cm-pending-chesscom-profile",JSON.stringify({email:email.toLowerCase(),username:chessName}));}catch(e){cmStatus("Der Benutzername konnte nicht lokal vorgemerkt werden.");return;}}
   b.disabled=true;cmStatus("Bitte warten …");
   try{
     if(cmAuthMode==="signup"){
@@ -749,6 +752,25 @@ document.getElementById("cmAuthSubmit")?.addEventListener("click",async()=>{
   }catch(e){cmStatus(e.message||"Anmeldung fehlgeschlagen.");}
   finally{b.disabled=false;}
 });
+function cmSaveChessComName(){
+  const modalInput=document.getElementById("cmChessComUsername");
+  const pageInput=document.getElementById("cmChessComPageName");
+  const name=((pageInput&&pageInput.value.trim())||(modalInput&&modalInput.value.trim())||"").replace(/^@/,"");
+  if(name&&!/^[A-Za-z0-9_-]{1,30}$/.test(name)){cmStatus("Bitte einen gültigen Chess.com-Benutzernamen ohne Leerzeichen eingeben.");return;}
+  const previous=(settings.chessComUsername||"").toLowerCase();
+  settings.chessComUsername=name;
+  if(name.toLowerCase()!==previous){
+    data.v4.chessCom=JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom));
+    data.v4.chessCom.username=name;
+  }
+  saveSettings();saveData();
+  if(modalInput)modalInput.value=name;
+  if(pageInput)pageInput.value=name;
+  cmStatus(name?"Chess.com-Benutzername gespeichert. Öffentliche Partien werden vorbereitet …":"Chess.com-Verknüpfung entfernt.");
+  if(name&&cmUser&&cmCloudReady)cmStartChessComSync(true);
+  if(currentPage==="games")renderChessComPage();
+}
+document.getElementById("cmSaveChessComName")?.addEventListener("click",cmSaveChessComName);
 document.getElementById("cmAuthLogout")?.addEventListener("click",async()=>{if(!cmSupabase)return;const {error}=await cmSupabase.auth.signOut();if(error)cmStatus(error.message);else{cmUser=null;cmCloudReady=false;cmUpdateAccountButton();cmStatus("Abgemeldet. Lokale Daten bleiben auf diesem Gerät.");}});
 
 /* CHESS MASTERY PWA: zuverlässige Updates.
