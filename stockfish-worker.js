@@ -1,6 +1,7 @@
-/* CHESS MASTERY Stockfish browser worker – release 4.5.0.
-   The upstream Stockfish.js browser build is loaded in this same-origin worker.
-   Its matching WASM is downloaded first and supplied to Emscripten.
+/* CHESS MASTERY Stockfish browser worker – release 4.5.3.
+   Downloads the matching single-threaded WASM build, then loads its official
+   browser engine script. "sf-ready" is sent only after Emscripten has finished
+   initializing WebAssembly, so the page cannot send UCI commands too early.
 */
 "use strict";
 
@@ -13,6 +14,14 @@ const WASM_FILE = "stockfish-19-lite-single.wasm";
 
 function sendStatus(message) {
   self.postMessage("status " + message);
+}
+
+let readySent = false;
+function signalEngineReady() {
+  if (readySent) return;
+  readySent = true;
+  sendStatus("Stockfish-WebAssembly ist vollständig initialisiert.");
+  self.postMessage("sf-ready");
 }
 
 self.addEventListener("error", event => {
@@ -31,26 +40,36 @@ async function loadEngine() {
     const host = new URL(base).hostname;
     try {
       sendStatus("Prüfe Anbieter " + (index + 1) + "/" + STOCKFISH_BASES.length + ": " + host);
-      const response = await fetch(base + WASM_FILE, { mode: "cors", cache: "default" });
+
+      const response = await fetch(base + WASM_FILE, {
+        mode: "cors",
+        credentials: "omit",
+        cache: "default"
+      });
       if (!response.ok) {
         throw new Error("WASM HTTP " + response.status);
       }
+
       const wasmBinary = await response.arrayBuffer();
       if (wasmBinary.byteLength < 1000000) {
         throw new Error("WASM-Datei unvollständig (" + wasmBinary.byteLength + " Bytes)");
       }
+
       self.Module = {
-        wasmBinary: wasmBinary,
-        locateFile: function(path) {
+        wasmBinary,
+        locateFile(path) {
           return base + String(path).split("/").pop();
         },
-        onAbort: function(reason) {
+        onRuntimeInitialized: signalEngineReady,
+        onAbort(reason) {
           self.postMessage("error Stockfish-WASM abgebrochen: " + String(reason || "unbekannter Grund"));
         }
       };
+
       sendStatus("WASM geladen (" + Math.round(wasmBinary.byteLength / 1024) + " KB). Lade Engine-Skript …");
       importScripts(base + ENGINE_FILE);
-      self.postMessage("sf-loaded");
+      // Do not announce readiness here: importScripts() only confirms that the
+      // JavaScript file was evaluated. The WASM runtime signals sf-ready above.
       return;
     } catch (error) {
       const message = String(error && error.message || error);
@@ -58,6 +77,7 @@ async function loadEngine() {
       sendStatus(host + " nicht verfügbar; versuche den Ersatzanbieter …");
     }
   }
+
   self.postMessage("error Stockfish konnte von keinem Anbieter geladen werden. " + failures.join(" | "));
 }
 
