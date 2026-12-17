@@ -95,7 +95,7 @@ try {
 
       if (line.startsWith("bestmove ")) {
         phase = "done";
-        const move = line.split(/\\s+/)[1] || "";
+        const move = line.split(/\s+/)[1] || "";
         if (!/^(?:[a-h][1-8]){2}[qrbn]?$/.test(move)) {
           finish(new Error("Stockfish returned an invalid bestmove: " + line));
           return;
