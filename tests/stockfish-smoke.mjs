@@ -4,6 +4,29 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 
 const root = process.cwd();
+const [htmlSource, workerSource, swSource, manifestSource, iconSource, schemaSource] = await Promise.all([
+  readFile(resolve(root, "index.html"), "utf8"),
+  readFile(resolve(root, "stockfish-worker.js"), "utf8"),
+  readFile(resolve(root, "sw.js"), "utf8"),
+  readFile(resolve(root, "manifest.webmanifest"), "utf8"),
+  readFile(resolve(root, "icon.svg"), "utf8"),
+  readFile(resolve(root, "supabase/schema.sql"), "utf8")
+]);
+const { Script } = await import("node:vm");
+const manifest = JSON.parse(manifestSource);
+const release = htmlSource.match(/const CHESS_MASTERY_RELEASE = ["']([^"']+)["']/)?.[1];
+if (!release) throw new Error("App release constant is missing.");
+if (!htmlSource.includes("./stockfish-worker.js?v=" + release + "#")) throw new Error("App worker URL is not versioned or has no WASM URL fragment.");
+if (!swSource.includes("chess-mastery-shell-" + release)) throw new Error("Service-worker cache release does not match the app.");
+if (manifest.name !== "CHESS MASTERY") throw new Error("PWA manifest is invalid.");
+if (!/^\\s*<svg[\\s>]/.test(iconSource) || !/<\\/svg>\\s*$/.test(iconSource)) throw new Error("App icon is not a complete SVG document.");
+if (!schemaSource.includes("enable row level security") || !schemaSource.includes("auth.uid()")) throw new Error("Supabase RLS safeguards are missing.");
+new Script(workerSource, { filename: "stockfish-worker.js" });
+new Script(swSource, { filename: "sw.js" });
+for (const match of htmlSource.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+  new Script(match[1], { filename: "index.html inline script" });
+}
+console.log("Static file checks passed for app HTML/JS, Stockfish worker, service worker, manifest, icon, and Supabase RLS.");
 const port = 4173;
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -43,11 +66,28 @@ try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ serviceWorkers: "block" });
   const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
 
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(500);
+  const appCheck = await page.evaluate(() => ({
+    title: document.title,
+    release: document.getElementById("cmVersionLabel")?.textContent || "",
+    bodyTextLength: document.body.innerText.trim().length
+  }));
+  if (!appCheck.title || appCheck.bodyTextLength < 20) {
+    throw new Error("The app page did not render correctly: " + JSON.stringify(appCheck));
+  }
+  if (appCheck.release !== release) {
+    throw new Error("Visible app version does not match release " + release + ": " + JSON.stringify(appCheck));
+  }
+  if (pageErrors.length) {
+    throw new Error("Uncaught app runtime errors: " + pageErrors.join(" | "));
+  }
 
   const result = await page.evaluate(() => new Promise((resolveResult, rejectResult) => {
-    const worker = new Worker("./stockfish-worker.js?v=4.5.3");
+    const worker = new Worker("./stockfish-worker.js?v=4.5.4#" + encodeURIComponent("https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"));
     const messages = [];
     let phase = "loading";
     let finished = false;
