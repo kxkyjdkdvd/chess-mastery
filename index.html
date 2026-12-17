@@ -167,7 +167,7 @@
 </div>
 <div id="toastRoot" aria-live="polite"></div>
 
-<div class="cm-auth-backdrop" id="cmAuthBackdrop" role="dialog" aria-modal="true" aria-labelledby="cmAuthTitle"><div class="cm-auth-panel"><button class="cm-auth-close" id="cmAuthClose" type="button" aria-label="Schließen">×</button><div class="eyebrow">CHESS MASTERY · BENUTZERKONTO</div><h2 id="cmAuthTitle">Dein persönliches Konto</h2><p id="cmAuthIntro">Melde dich an, damit dein Trainingsfortschritt sicher deinem Konto zugeordnet und auf deinen Geräten synchronisiert werden kann.</p><label for="cmAuthEmail">E-Mail-Adresse</label><input id="cmAuthEmail" type="email" autocomplete="email" placeholder="name@beispiel.de"><label for="cmAuthPassword">Passwort</label><input id="cmAuthPassword" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen"><div class="cm-auth-actions"><button class="btn primary" id="cmAuthSubmit" type="button">Anmelden</button><button class="btn" id="cmAuthToggle" type="button">Konto erstellen</button><button class="btn" id="cmAuthLogout" type="button" style="display:none">Abmelden</button></div><div class="cm-auth-status" id="cmAuthStatus" aria-live="polite"></div><p style="font-size:10px">Dein Passwort wird von Supabase verwaltet und nicht in CHESS MASTERY gespeichert. Verwende ein eigenes Passwort, das du sonst nirgends nutzt.</p></div></div>
+<div class="cm-auth-backdrop" id="cmAuthBackdrop" role="dialog" aria-modal="true" aria-labelledby="cmAuthTitle"><div class="cm-auth-panel"><button class="cm-auth-close" id="cmAuthClose" type="button" aria-label="Schließen">×</button><div class="eyebrow">CHESS MASTERY · BENUTZERKONTO</div><h2 id="cmAuthTitle">Dein persönliches Konto</h2><p id="cmAuthIntro">Melde dich an, damit dein Trainingsfortschritt sicher deinem Konto zugeordnet und auf deinen Geräten synchronisiert werden kann.</p><label for="cmAuthEmail">E-Mail-Adresse</label><input id="cmAuthEmail" type="email" autocomplete="email" placeholder="name@beispiel.de"><label for="cmAuthPassword">Passwort</label><input id="cmAuthPassword" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen"><label for="cmChessComUsername">Chess.com-Benutzername (optional)</label><input id="cmChessComUsername" type="text" autocomplete="off" placeholder="Dein öffentlicher Benutzername"><p style="font-size:10px;margin:6px 0 0">Nur dein öffentlicher Benutzername – niemals dein Chess.com-Passwort eingeben.</p><div class="cm-auth-actions"><button class="btn primary" id="cmAuthSubmit" type="button">Anmelden</button><button class="btn" id="cmAuthToggle" type="button">Konto erstellen</button><button class="btn" id="cmSaveChessComName" type="button" style="display:none">Chess.com-Namen speichern</button><button class="btn" id="cmAuthLogout" type="button" style="display:none">Abmelden</button></div><div class="cm-auth-status" id="cmAuthStatus" aria-live="polite"></div><p style="font-size:10px">Dein Passwort wird von Supabase verwaltet und nicht in CHESS MASTERY gespeichert. Verwende ein eigenes Passwort, das du sonst nirgends nutzt.</p></div></div>
 <script>
 'use strict';
 // Compact 0x88 chess rules engine: legal moves, castling, en passant and promotion.
@@ -651,12 +651,77 @@ const cmAccountButton=document.getElementById("cmAccountButton"),cmBackdrop=docu
 function cmStatus(m){if(cmAuthStatus)cmAuthStatus.textContent=m;}
 function cmUpdateAccountButton(){if(cmAccountButton)cmAccountButton.textContent=cmUser?(cmUser.email||"Konto"):"Anmelden";}
 function cmDefaultData(){const d={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS))};for(const c of V4_TACTIC_CARDS)d.review[c.id]={stage:0,due:Date.now(),last:null,lastResult:null};return d;}
-function cmBackupLocal(){try{localStorage.setItem("chess-mastery-local-backup-before-cloud",JSON.stringify({data:JSON.parse(localStorage.getItem(STORE)||"{}"),settings:JSON.parse(localStorage.getItem(SETTINGS_STORE)||"{}"),savedAt:new Date().toISOString()}));}catch(e){console.warn(e);}}
+function cmBackupLocal(dataKey=cmDataStorageKey,settingsKey=cmSettingsStorageKey){try{localStorage.setItem("chess-mastery-local-backup-"+encodeURIComponent(dataKey),JSON.stringify({data:JSON.parse(localStorage.getItem(dataKey)||"{}"),settings:JSON.parse(localStorage.getItem(settingsKey)||"{}"),savedAt:new Date().toISOString()}));}catch(e){console.warn(e);}}
 async function cmSaveCloudNow(){if(!cmSupabase||!cmUser||!cmCloudReady)return;const {error}=await cmSupabase.from("user_training_data").upsert({user_id:cmUser.id,training_data:data,settings:settings},{onConflict:"user_id"});if(error){console.error(error);cmStatus("Cloud-Speicherung fehlgeschlagen: "+error.message);}else cmStatus("Synchronisiert · "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));}
 function cmQueueCloudSave(){if(!cmSupabase||!cmUser||!cmCloudReady)return;clearTimeout(cmSyncTimer);cmSyncTimer=setTimeout(()=>cmSaveCloudNow(),1000);}
-async function cmHandleAuth(user){cmUser=user||null;cmCloudReady=false;cmUpdateAccountButton();if(!cmUser){cmStatus("Abgemeldet. Lokale Daten bleiben auf diesem Gerät.");return;}cmStatus("Lade dein Profil …");try{const {data:row,error}=await cmSupabase.from("user_training_data").select("training_data,settings").eq("user_id",cmUser.id).maybeSingle();if(error)throw error;if(row){cmBackupLocal();const defaults=cmDefaultData();data={...defaults,...(row.training_data||{}),v2Done:(row.training_data||{}).v2Done||{},v4:{...defaults.v4,...((row.training_data||{}).v4||{})}};settings={pieceSet:"classic",boardTheme:"green",coordinates:true,...(row.settings||{})};saveData();saveSettings();applyAppearance();render();cmCloudReady=true;cmStatus("Deine gespeicherten Trainingsdaten wurden geladen.");}else if(confirm("Für dieses Konto gibt es noch keine Trainingsdaten. Sollen die bisherigen Lernstände dieses Browsers übernommen werden?\n\nOK = übernehmen · Abbrechen = noch nicht synchronisieren")){cmCloudReady=true;await cmSaveCloudNow();}else{cmCloudReady=false;cmStatus("Angemeldet, aber lokale Daten noch nicht synchronisiert.");}}catch(e){console.error(e);cmStatus("Profil konnte nicht geladen werden: "+e.message);}}
+function cmApplyPendingChessComUsername(){
+  if(!cmUser)return;
+  try{
+    const pending=JSON.parse(localStorage.getItem("cm-pending-chesscom-profile")||"null");
+    if(pending&&pending.email===String(cmUser.email||"").toLowerCase()&&pending.username){
+      settings.chessComUsername=pending.username;
+      localStorage.removeItem("cm-pending-chesscom-profile");
+    }
+  }catch(e){console.warn("Chess.com-Profil konnte nicht übernommen werden.",e);}
+}
+async function cmHandleAuth(user){
+  cmUser=user||null;cmCloudReady=false;cmUpdateAccountButton();
+  if(!cmUser){
+    clearTimeout(cmSyncTimer);
+    cmDataStorageKey=STORE;cmSettingsStorageKey=SETTINGS_STORE;
+    data=loadData(STORE);settings=loadSettings(SETTINGS_STORE);
+    applyAppearance();render();
+    cmStatus("Abgemeldet. Die lokalen Trainingsdaten dieses Geräts bleiben getrennt gespeichert.");
+    return;
+  }
+  cmStatus("Lade dein persönliches Profil …");
+  try{
+    const {data:row,error}=await cmSupabase.from("user_training_data").select("training_data,settings").eq("user_id",cmUser.id).maybeSingle();
+    if(error)throw error;
+    const accountDataKey=STORE+"::"+cmUser.id;
+    const accountSettingsKey=SETTINGS_STORE+"::"+cmUser.id;
+    cmBackupLocal(STORE,SETTINGS_STORE);
+    cmDataStorageKey=accountDataKey;cmSettingsStorageKey=accountSettingsKey;
+    if(row){
+      const defaults=cmDefaultData();
+      data={...defaults,...(row.training_data||{}),v2Done:(row.training_data||{}).v2Done||{},v4:{...defaults.v4,...((row.training_data||{}).v4||{})}};
+      settings={pieceSet:"classic",boardTheme:"green",coordinates:true,chessComUsername:"",...loadSettings(accountSettingsKey),...(row.settings||{})};
+    }else{
+      const importLocal=confirm("Für dieses Konto gibt es noch keine Trainingsdaten. Möchtest du deine bisherigen lokalen Lernstände in dieses Konto übernehmen?\n\nOK = übernehmen · Abbrechen = mit einem leeren Profil starten");
+      if(importLocal){
+        data=loadData(STORE);settings=loadSettings(SETTINGS_STORE);
+      }else{
+        data=cmDefaultData();settings={pieceSet:"classic",boardTheme:"green",coordinates:true,chessComUsername:""};
+      }
+    }
+    cmApplyPendingChessComUsername();
+    if(!data.v4)data.v4=JSON.parse(JSON.stringify(V4_DEFAULTS));
+    data.v4.chessCom={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom)),...(data.v4.chessCom||{})};
+    data.v4.chessCom.stats={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats)),...(data.v4.chessCom.stats||{})};
+    data.v4.chessCom.stats.phases={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats.phases)),...(data.v4.chessCom.stats.phases||{})};
+    saveData();saveSettings();applyAppearance();cmCloudReady=true;
+    await cmSaveCloudNow();
+    cmStatus("Deine kontogetrennten Trainingsdaten wurden geladen.");
+    render();
+    if(settings.chessComUsername)cmStartChessComSync(false);
+  }catch(e){console.error(e);cmCloudReady=false;cmStatus("Profil konnte nicht geladen werden: "+e.message);}
+}
 async function cmInit(){try{cmStatus("Supabase-Verbindung wird vorbereitet …");const lib=await cmLoadSupabaseLibrary();cmSupabase=lib.createClient(CM_SUPABASE_URL,CM_SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const {data:{session},error}=await cmSupabase.auth.getSession();if(error)throw error;cmSupabaseInitError=null;if(session)await cmHandleAuth(session.user);else cmUpdateAccountButton();cmSupabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_IN"||event==="SIGNED_OUT")setTimeout(()=>cmHandleAuth(session?.user||null),0);});}catch(e){console.error(e);cmSupabaseInitError=e.message||"Unbekannter Verbindungsfehler";cmStatus(cmSupabaseInitError);}}
-function cmOpen(){cmBackdrop.classList.add("open");document.getElementById("cmAuthLogout").style.display=cmUser?"inline-flex":"none";cmStatus(cmUser?"Angemeldet als "+cmUser.email:"");}
+function cmOpen(){
+  cmBackdrop.classList.add("open");
+  const loggedIn=!!cmUser;
+  const nameInput=document.getElementById("cmChessComUsername");
+  if(nameInput)nameInput.value=settings.chessComUsername||"";
+  document.getElementById("cmAuthEmail").style.display=loggedIn?"none":"block";
+  document.getElementById("cmAuthPassword").style.display=loggedIn?"none":"block";
+  document.querySelector('label[for="cmAuthEmail"]').style.display=loggedIn?"none":"block";
+  document.querySelector('label[for="cmAuthPassword"]').style.display=loggedIn?"none":"block";
+  document.getElementById("cmAuthSubmit").style.display=loggedIn?"none":"inline-flex";
+  document.getElementById("cmAuthToggle").style.display=loggedIn?"none":"inline-flex";
+  document.getElementById("cmAuthLogout").style.display=loggedIn?"inline-flex":"none";
+  document.getElementById("cmSaveChessComName").style.display=loggedIn?"inline-flex":"none";
+  cmStatus(loggedIn?"Angemeldet als "+cmUser.email:"");
+}
 cmAccountButton?.addEventListener("click",cmOpen);
 document.getElementById("cmAuthClose")?.addEventListener("click",()=>cmBackdrop.classList.remove("open"));
 cmBackdrop?.addEventListener("click",e=>{if(e.target===cmBackdrop)cmBackdrop.classList.remove("open");});
