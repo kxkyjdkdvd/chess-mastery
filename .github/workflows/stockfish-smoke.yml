@@ -1,0 +1,32 @@
+name: Stockfish browser smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "stockfish-worker.js"
+      - "tests/stockfish-smoke.mjs"
+      - ".github/workflows/stockfish-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright
+        run: npm install --no-save playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run real Stockfish UCI test
+        run: node tests/stockfish-smoke.mjs
