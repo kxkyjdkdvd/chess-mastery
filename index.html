@@ -631,7 +631,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.5.4#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.5.5#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 let engineStatusMessage='Wähle deine Farbe und starte eine Partie.';
@@ -739,7 +739,7 @@ function engineMessage(line){
    cmRunNextChessComMove();return;
   }
   if(task.kind==='move'&&u&&u!=='(none)'){let candidates=engineLines.filter(x=>x?.pv?.length).map(x=>x.pv[0]);let chosen=u;if(candidates.length>1&&engineStyle!=='balanced'){const pick=engineStyle==='aggressive'?Math.min(1,candidates.length-1):engineStyle==='solid'?Math.min(2,candidates.length-1):Math.floor(Math.random()*candidates.length);chosen=candidates[pick]||u;}const m=legal(game).find(x=>uci(x)===chosen)||legal(game).find(x=>uci(x)===u);if(m){enginePushMove(m,'engine');renderEngine();if(!status(game).done&&game.t===enginePlayerSide)engineLog('Du bist am Zug.');else if(status(game).done)engineLog(status(game).text);}}
-  else if(task.kind==='analysis'){analysisMessage='Analyse abgeschlossen.';renderAnalysisResults();}
+  else if(task.kind==='analysis'){analysisMessage='Analyse abgeschlossen.';renderAnalysisResults();engineLog('Analyse abgeschlossen.');}
  }
 }
 function sendEngineTask(){
@@ -1414,7 +1414,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.5.4";
+const CHESS_MASTERY_RELEASE = "4.5.5";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
