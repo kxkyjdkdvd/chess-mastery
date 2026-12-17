@@ -90,7 +90,7 @@ try {
     throw new Error("Uncaught app runtime errors: " + pageErrors.join(" | "));
   }
 
-  const result = await page.evaluate(() => new Promise((resolveResult, rejectResult) => {
+  const result = await page.evaluate((release) => new Promise((resolveResult, rejectResult) => {
     const worker = new Worker("./stockfish-worker.js?v=" + release + "#" + encodeURIComponent("https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"));
     const messages = [];
     let phase = "loading";
@@ -156,7 +156,7 @@ try {
     worker.addEventListener("error", event => {
       finish(new Error("Worker error: " + (event.message || "unknown error")));
     });
-  }));
+  }), release);
 
   if (!result.ready || !result.uciHandshake || !result.bestmove) {
     throw new Error("Stockfish smoke test did not complete: " + JSON.stringify(result));
@@ -172,7 +172,7 @@ try {
     const status = document.getElementById("analysisStatus")?.textContent || "";
     const evaluation = document.getElementById("analysisEval")?.textContent || "—";
     return status === "Analyse abgeschlossen." && evaluation !== "—";
-  }, { timeout: 90000 });
+  }, undefined, { timeout: 90000 });
   console.log("App analysis integration passed: visible evaluation and completed status.");
 
   await page.locator('[data-page="engine"]').first().click();
@@ -182,6 +182,7 @@ try {
   await page.locator('[data-square="36"]').click(); // e4
   await page.waitForFunction(() =>
     (document.getElementById("engineStatus")?.textContent || "") === "Du bist am Zug.",
+    undefined,
     { timeout: 90000 }
   );
   console.log("App engine sparring integration passed: Stockfish replied to e2-e4.");
