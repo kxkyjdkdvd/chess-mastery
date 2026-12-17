@@ -652,7 +652,6 @@ function ensureEngine(){
   worker.onmessage=e=>{if(engineWorker===worker)engineMessage(String(e.data||''));};
   worker.onerror=e=>{if(engineWorker===worker)engineFail(e&&e.message?'Worker-Fehler: '+e.message:'Worker oder WASM-Datei konnte nicht geladen werden.');};
   worker.onmessageerror=()=>{if(engineWorker===worker)engineFail('Die Engine-Antwort konnte nicht gelesen werden.');};
-  worker.postMessage('uci');
   engineLog('Stockfish und WASM werden geladen …');
   engineInitTimer=setTimeout(()=>{if(engineWorker===worker&&!engineReady)engineFail('Keine vollständige UCI-Startantwort innerhalb von 30 Sekunden erhalten.');},30000);
   return true;
@@ -664,6 +663,7 @@ function retryEngine(){
  if(ensureEngine())engineLog('Stockfish wird erneut geladen …');
 }
 function engineMessage(line){
+ if(line==='info string Stockfish-Skript geladen; UCI-Initialisierung läuft'){if(engineWorker)engineWorker.postMessage('uci');engineLog('Stockfish startet …');return;}
  if(line.startsWith('error ')){engineFail(line.replace(/^error\s*/,''));cmChessComAnalysisRunning=false;return;}
  if(line==='uciok'){clearTimeout(engineInitTimer);engineInitTimer=setTimeout(()=>{if(engineWorker&&!engineReady)engineFail('Stockfish hat nach uciok nicht mit readyok geantwortet.');},15000);engineWorker.postMessage('setoption name Threads value 1');engineWorker.postMessage('setoption name Hash value 64');engineWorker.postMessage('setoption name MultiPV value 3');engineWorker.postMessage('isready');return;}
  if(line==='readyok'){clearTimeout(engineInitTimer);engineInitTimer=null;engineReady=true;engineFailure='';const retry=document.getElementById('engineRetry');if(retry)retry.hidden=true;engineLog('Stockfish ist bereit.');if(engineTask)sendEngineTask();return;}
