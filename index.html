@@ -145,7 +145,61 @@
     @media(max-width:850px){.cc-columns{grid-template-columns:1fr}}
     @media(max-width:560px){.cc-hero{padding:18px}.cc-connect-form{flex-direction:column}.cc-connect-form .btn{width:100%}.cc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cc-game-row{grid-template-columns:minmax(0,1fr) 44px 60px}.cc-phase-row{grid-template-columns:74px minmax(30px,1fr) 38px}}
 
-  </style>
+  
+/* CHESS MASTERY 4.3 – eigenständige, mobile-first Trainingsoberfläche */
+:root{--bg:#0b111b;--panel:#141e2b;--panel2:#1b2939;--panel3:#25364a;--line:#2c4054;--text:#edf5fb;--muted:#9aafc1;--green:#73d8cb;--green2:#173b40;--gold:#e7c58a;--red:#e78d87;--shadow:0 16px 42px #0007;--r:19px}
+html,body{background-color:var(--bg)}
+body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),radial-gradient(ellipse at 5% 30%,#172b39 0,transparent 32%),var(--bg)}
+.topbar{background:#0d1622ed;border-bottom-color:#29394b}
+.brandmark{background:linear-gradient(145deg,#8fe5da,#4d90ae);color:#0e2029;box-shadow:0 5px 22px #51b9c744}
+.status-pill{background:#121f2c;border-color:#30475a;color:#a9bdcc}
+.avatar{background:#1b3544;border-color:#3c6579;color:#a5e8e1}
+.nav-label{color:#7893a8}
+.nav-btn.active{background:#173b40;border-color:#39757a;color:#c6fff5}
+.nav-btn:hover{background:#172a38;color:#eef8ff}
+.eyebrow{color:#83ddd1}
+.hero{border-color:#355a6a;background:linear-gradient(115deg,#183342 0%,#1a2c3b 54%,#28273e 100%)}
+.hero:after{color:#b4e9e51a}
+.btn.primary{background:linear-gradient(135deg,#83e2d4,#63b7c8);border-color:#8ce6d9;color:#0c2028}
+.btn:hover{border-color:#6ab8bd}
+.card{background:linear-gradient(150deg,#192638,#141e2b);border-color:#304457}
+.card.interactive:hover{border-color:#4a8390;background:linear-gradient(150deg,#20364a,#172638)}
+.card-icon{background:#1b3546;border-color:#36566b}
+.card-foot{color:#8ce3d8}
+.tag{border-color:#376c70;background:#17353b;color:#b9f4e9}
+.stat{background:linear-gradient(150deg,#1b2b3c,#152230);border-color:#2d465b}
+.progress-track{background:#2c3c4d}
+.progress-fill{background:linear-gradient(90deg,#61b6c8,#8ce0d4)}
+.cc-hero{border-color:#3d5874;background:linear-gradient(120deg,#1b3045 0%,#203148 58%,#302941 100%)}
+.cc-tag{color:#c6e8f4;border-color:#466a7e;background:#1a3549}
+.cc-profile-mark{background:#1a3549;color:#9ce3de;border-color:#416b7c}
+.cc-stat{background:linear-gradient(150deg,#1d3043,#172537);border-color:#38536a}
+.cc-track{background:#2a3d50}
+.cc-track i{background:linear-gradient(90deg,#65b9cb,#8bded0)}
+.cc-recommend-icon{background:#183c46;color:#a9eee2}
+.cm-dashboard-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(210px,.65fr);gap:20px;align-items:stretch;padding:clamp(22px,4vw,36px);border:1px solid #36566b;border-radius:25px;background:linear-gradient(118deg,#183446 0%,#1c2d40 58%,#2b2940 100%);box-shadow:var(--shadow);margin-bottom:20px;overflow:hidden}
+.cm-dashboard-hero h1{font-size:clamp(29px,4.4vw,45px);line-height:1.04;letter-spacing:-.045em;margin:9px 0 11px}
+.cm-dash-side{background:#101d2bb8;border:1px solid #476076;border-radius:18px;padding:17px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.cm-dash-kpi{font-size:30px;font-weight:900;letter-spacing:-.05em;color:#a7eee4}
+.cm-dash-side small,.cm-dash-side span{color:#a7bbca;font-size:11px;line-height:1.5}
+.cm-home-stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin:17px 0 25px}
+.cm-home-stat{padding:15px 16px;border:1px solid #30475b;border-radius:16px;background:linear-gradient(145deg,#1a2a3b,#142131)}
+.cm-home-stat b{display:block;font-size:25px;letter-spacing:-.04em}
+.cm-home-stat span{display:block;color:#9eb3c5;font-size:10px;margin-top:4px}
+.cm-focus-card{border:1px solid #416a75;background:linear-gradient(110deg,#183640,#1b2b3d);border-radius:18px;padding:18px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.cm-focus-card p{color:#b1c6d1;font-size:12px;line-height:1.5;margin:6px 0 12px}
+.cc-progress{border:1px solid #31495f;background:#152536;border-radius:15px;padding:13px 15px;margin:12px 0 15px}
+.cc-progress-line{display:flex;justify-content:space-between;gap:10px;color:#b7c9d6;font-size:11px;margin-bottom:8px}
+.cc-progress-bar{height:7px;border-radius:99px;background:#2c4053;overflow:hidden}
+.cc-progress-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#5fb4c9,#8be0d4)}
+.cc-error-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #ffffff0d}
+.cc-error-row:last-child{border-bottom:0}
+.cc-error-row strong{display:block;font-size:12px}
+.cc-error-row small{display:block;color:var(--muted);font-size:10px;line-height:1.5;margin-top:3px}
+.cc-error-loss{font-size:12px;font-weight:850;color:#eea59b;white-space:nowrap}
+.cc-status{color:#a8e8de}
+@media(max-width:760px){.cm-dashboard-hero{grid-template-columns:1fr}.cm-dash-side{display:grid;grid-template-columns:1fr auto;align-items:center}.cm-home-stat-row{gap:7px}.cm-home-stat{padding:12px 10px}.cm-home-stat b{font-size:21px}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -184,7 +238,7 @@
 </div>
 <div id="toastRoot" aria-live="polite"></div>
 
-<div class="cm-auth-backdrop" id="cmAuthBackdrop" role="dialog" aria-modal="true" aria-labelledby="cmAuthTitle"><div class="cm-auth-panel"><button class="cm-auth-close" id="cmAuthClose" type="button" aria-label="Schließen">×</button><div class="eyebrow">CHESS MASTERY · BENUTZERKONTO</div><h2 id="cmAuthTitle">Dein persönliches Konto</h2><p id="cmAuthIntro">Melde dich an, damit dein Trainingsfortschritt sicher deinem Konto zugeordnet und auf deinen Geräten synchronisiert werden kann.</p><label for="cmAuthEmail">E-Mail-Adresse</label><input id="cmAuthEmail" type="email" autocomplete="email" placeholder="name@beispiel.de"><label for="cmAuthPassword">Passwort</label><input id="cmAuthPassword" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen"><label for="cmChessComUsername">Chess.com-Benutzername (optional)</label><input id="cmChessComUsername" type="text" autocomplete="off" placeholder="Dein öffentlicher Benutzername"><p style="font-size:10px;margin:6px 0 0">Nur dein öffentlicher Benutzername – niemals dein Chess.com-Passwort eingeben.</p><div class="cm-auth-actions"><button class="btn primary" id="cmAuthSubmit" type="button">Anmelden</button><button class="btn" id="cmAuthToggle" type="button">Konto erstellen</button><button class="btn" id="cmSaveChessComName" type="button" style="display:none">Chess.com-Namen speichern</button><button class="btn" id="cmAuthLogout" type="button" style="display:none">Abmelden</button></div><div class="cm-auth-status" id="cmAuthStatus" aria-live="polite"></div><p style="font-size:10px">Dein Passwort wird von Supabase verwaltet und nicht in CHESS MASTERY gespeichert. Verwende ein eigenes Passwort, das du sonst nirgends nutzt.</p></div></div>
+<div class="cm-auth-backdrop" id="cmAuthBackdrop" role="dialog" aria-modal="true" aria-labelledby="cmAuthTitle"><div class="cm-auth-panel"><button class="cm-auth-close" id="cmAuthClose" type="button" aria-label="Schließen">×</button><div class="eyebrow">CHESS MASTERY · BENUTZERKONTO</div><h2 id="cmAuthTitle">Dein persönliches Konto</h2><p id="cmAuthIntro">Melde dich an, damit dein Trainingsfortschritt sicher deinem Konto zugeordnet und auf deinen Geräten synchronisiert werden kann.</p><label for="cmAuthEmail">E-Mail-Adresse</label><input id="cmAuthEmail" type="email" autocomplete="email" placeholder="name@beispiel.de"><label for="cmAuthPassword">Passwort</label><input id="cmAuthPassword" type="password" autocomplete="current-password" placeholder="Mindestens 8 Zeichen"><label for="cmChessComUsername">Chess.com-Benutzername <span id="cmChessComRequirement">(bei Registrierung erforderlich)</span></label><input id="cmChessComUsername" type="text" autocomplete="off" placeholder="Dein öffentlicher Benutzername"><p style="font-size:10px;margin:6px 0 0">Nur dein öffentlicher Benutzername. Niemals dein Chess.com-Passwort eingeben. Die Verknüpfung nutzt ausschließlich öffentlich sichtbare Partien.</p><div class="cm-auth-actions"><button class="btn primary" id="cmAuthSubmit" type="button">Anmelden</button><button class="btn" id="cmAuthToggle" type="button">Konto erstellen</button><button class="btn" id="cmSaveChessComName" type="button" style="display:none">Chess.com-Namen speichern</button><button class="btn" id="cmAuthLogout" type="button" style="display:none">Abmelden</button></div><div class="cm-auth-status" id="cmAuthStatus" aria-live="polite"></div><p style="font-size:10px">Dein Passwort wird von Supabase verwaltet und nicht in CHESS MASTERY gespeichert. Verwende ein eigenes Passwort, das du sonst nirgends nutzt.</p></div></div>
 <script>
 'use strict';
 // Compact 0x88 chess rules engine: legal moves, castling, en passant and promotion.
@@ -408,17 +462,56 @@ let activeOpeningV2=null,activeVariationV2=null,v2PlayerSide=1,v2Ply=0,v2Guided=
 const main=document.getElementById('mainContent');
 function toast(msg){const root=document.getElementById('toastRoot');root.innerHTML='<div class="toast"></div>';root.firstChild.textContent=msg;setTimeout(()=>{root.innerHTML='';},2400);}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function setPage(page){if(page==='memory'&&currentPage!=='memory'){quizChoice=null;quizRevealed=false;}currentPage=page;document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render();window.scrollTo({top:0,behavior:'smooth'});}
+function setPage(page){
+  if(page==='memory'&&currentPage!=='memory'){quizChoice=null;quizRevealed=false;}
+  currentPage=page;
+  document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  render();window.scrollTo({top:0,behavior:'smooth'});
+  if(page!=='engine'&&page!=='analysis'&&cmUser&&cmCloudReady&&!cmChessComPaused&&cmChessComState().pendingGames.length&&!cmChessComAnalysisRunning){
+    setTimeout(()=>cmRunChessComAnalysisBatch(),250);
+  }
+}
 function navButtons(){return `<button class="back-link" data-action="back-home">← Zurück zum Dashboard</button>`;}
 function render(){if(currentPage==='home')renderHome();else if(currentPage==='academy')renderAcademy();else if(currentPage==='opening-detail')renderOpeningDetail();else if(currentPage==='v2lesson')renderV2Lesson();else if(currentPage==='settings')renderSettings();else if(currentPage==='lesson')renderLesson();else if(currentPage==='memory')renderMemory();else if(currentPage==='tactics')renderTactics();else if(currentPage==='progress')renderProgress();else if(currentPage==='play')renderPlay();else if(currentPage==='engine')renderEngine();else if(currentPage==='analysis')renderAnalysis();else if(currentPage==='games')renderChessComPage();}
-function renderHome(){const completed=Object.values(data.v2Done||{}).filter(Boolean).length;const due=dueReview().length;main.innerHTML=`
-  <section class="hero"><div class="hero-inner"><div class="eyebrow">DEINE PERSÖNLICHE SCHACH-AKADEMIE</div><h1 class="h1">Denk besser.<br>Spiel bewusster.</h1><p class="sub">Lerne Eröffnungen, erkenne taktische Muster und baue echtes Stellungsverständnis auf. Dein Training passt sich Schritt für Schritt an dich an.</p><div class="hero-actions"><button class="btn primary" data-action="open-academy">Training starten&nbsp; ↗</button><button class="btn ghost" data-action="open-memory">Wiederholung&nbsp; ◷</button></div></div></section>
-  <div class="stat-row"><div class="stat"><div class="value">${completed}/${OPENING_LIBRARY.reduce((n,x)=>n+x.variations.length,0)}</div><div class="label">Varianten gemeistert</div></div><div class="stat"><div class="value">${data.sessions}</div><div class="label">Abgeschlossene Lerneinheiten</div></div><div class="stat"><div class="value">${due}</div><div class="label">Fällige Wiederholungen</div></div></div>
-  <div class="section-head"><div><div class="section-title">Dein Trainingsbereich</div><div class="section-desc">Die wichtigsten Werkzeuge an einem Ort.</div></div></div>
-  <div class="grid two"><article class="card interactive" data-action="open-academy"><div class="card-icon">♜</div><h3>Opening Academy</h3><p>Eröffnungen nicht nur auswendig lernen, sondern Ideen, Varianten und typische Pläne verstehen.</p><div class="card-foot"><span>12 Eröffnungssysteme verfügbar</span><span>→</span></div></article><article class="card interactive" data-action="open-memory"><div class="card-icon">◷</div><h3>Memory Engine</h3><p>Aktives Abrufen und verteiltes Wiederholen helfen dir, Wissen langfristig zu behalten.</p><div class="card-foot"><span>${due} Wiederholungen fällig</span><span>→</span></div></article><article class="card interactive" data-action="open-tactics"><div class="card-icon">✣</div><h3>Taktik-Labor</h3><p>Löse interaktive Aufgaben, trainiere taktische Muster und überprüfe deine Berechnung Schritt für Schritt.</p><div class="card-foot"><span>Trainingsbereich</span><span>→</span></div></article><article class="card interactive" data-action="open-progress"><div class="card-icon">▥</div><h3>Dein Fortschritt</h3><p>Sieh, was du trainiert hast und welche Bereiche als Nächstes Aufmerksamkeit brauchen.</p><div class="card-foot"><span>Persönliche Statistik</span><span>→</span></div></article><article class="card interactive" data-page="engine"><div class="card-icon">♟</div><h3>Stockfish Sparring</h3><p>Spiele gegen eine echte Schachengine und passe die Schwierigkeit an.</p><div class="card-foot"><span>Engine-Spiel</span><span>→</span></div></article><article class="card interactive" data-page="analysis"><div class="card-icon">⌕</div><h3>Analyse-Labor</h3><p>Prüfe Stellungen und entdecke Meister-Eröffnungszüge.</p><div class="card-foot"><span>Engine & Daten</span><span>→</span></div></article><article class="card interactive" data-page="games"><div class="card-icon">⌁</div><h3>Dein Partieprofil</h3><p>Importiere öffentliche Partien, erkenne wiederkehrende Fehler und erhalte passende Trainingsschwerpunkte.</p><div class="card-foot"><span>Chess.com-Daten · persönlich</span><span>→</span></div></article></div>
-  <div class="section-head"><div><div class="section-title">Empfohlener nächster Schritt</div><div class="section-desc">Ein sinnvoller Einstieg für deine erste Lerneinheit.</div></div></div>
-  <div class="card"><div class="module-row"><div class="card-icon">♙</div><div class="meta"><strong>London-System – Grundaufstellung</strong><span>Baue ein verlässliches Repertoire als Weiß auf. Etwa 10–15 Minuten.</span></div><button class="btn small primary" data-action="opening-detail" data-id="london">Starten</button></div></div>
-  <div class="footer-note">V4 ergänzt das Taktik-Labor, tägliche Puzzle und adaptive Trainingsstatistik. V3 liefert Stockfish-Engine, Analyse-Labor und Meister-Eröffnungsdaten. V2 erweitert die Opening Academy um mehrere Repertoires für Weiß und Schwarz. Zuglinien und Einstellungen werden lokal auf diesem Gerät gespeichert. Die Engine-Analyse ist über HTTPS oder localhost verfügbar; das erste Laden benötigt Internet.</div>`;}
+function renderHome(){
+  const completed=Object.values(data.v2Done||{}).filter(Boolean).length;
+  const due=dueReview().length;
+  const cc=cmChessComState(),stats=cc.stats||{};
+  const recommendation=cmChessComRecommendations(cc);
+  const waiting=(cc.pendingGames||[]).length;
+  const analysed=stats.gamesAnalyzed||0;
+  const moves=stats.movesAnalyzed||0;
+  main.innerHTML=`
+    <section class="cm-dashboard-hero">
+      <div>
+        <div class="eyebrow">CHESS MASTERY · PERSONAL TRAINING</div>
+        <h1>Trainiere mit Plan.<br>Verbessere deinen nächsten Zug.</h1>
+        <p class="sub">Dein Trainingsbereich verbindet Schachwissen, Taktik und die Erkenntnisse aus deinen eigenen Partien. Jede absolvierte Einheit bringt dich gezielt weiter.</p>
+        <div class="hero-actions"><button class="btn primary" data-page="games">Mein Partieprofil öffnen ↗</button><button class="btn" data-action="open-academy">Training starten</button></div>
+      </div>
+      <aside class="cm-dash-side">
+        <div><small>DEIN AKTUELLER SCHWERPUNKT</small><strong style="display:block;font-size:16px;margin-top:5px">${safe(recommendation.title)}</strong><span>${safe(recommendation.text)}</span></div>
+        <div class="cm-dash-kpi">${analysed}<small style="display:block;font-size:10px;font-weight:700;letter-spacing:0">Partien ausgewertet</small></div>
+      </aside>
+    </section>
+    <div class="cm-home-stat-row">
+      <div class="cm-home-stat"><b>${moves}</b><span>eigene Züge geprüft</span></div>
+      <div class="cm-home-stat"><b>${stats.mistakes||0}</b><span>Fehler erkannt</span></div>
+      <div class="cm-home-stat"><b>${waiting}</b><span>Partien in der Warteschlange</span></div>
+    </div>
+    <div class="section-head"><div><div class="section-title">Dein nächster Trainingsschritt</div><div class="section-desc">Abgeleitet aus deinem Lernfortschritt und deinen Partieanalysen.</div></div></div>
+    <section class="cm-focus-card"><div><div class="eyebrow">EMPFEHLUNG</div><strong>${safe(recommendation.title)}</strong><p>${safe(recommendation.text)}</p></div><button class="btn primary" data-page="${recommendation.action}">${safe(recommendation.button)}</button></section>
+    <div class="section-head"><div><div class="section-title">Deine Trainingsbereiche</div><div class="section-desc">Wähle, woran du heute arbeiten möchtest.</div></div></div>
+    <div class="grid two">
+      <article class="card interactive" data-action="open-academy"><div class="card-icon">♜</div><h3>Eröffnungen</h3><p>Baue ein verlässliches Repertoire auf und verstehe die Pläne hinter den Zügen.</p><div class="card-foot"><span>${completed}/${OPENING_LIBRARY.reduce((n,x)=>n+x.variations.length,0)} Varianten gemeistert</span><span>→</span></div></article>
+      <article class="card interactive" data-action="open-tactics"><div class="card-icon">✣</div><h3>Taktiktraining</h3><p>Trainiere Berechnung, Figurenkoordination und das Erkennen taktischer Chancen.</p><div class="card-foot"><span>Aufgaben und Muster</span><span>→</span></div></article>
+      <article class="card interactive" data-action="open-memory"><div class="card-icon">◷</div><h3>Wiederholung</h3><p>Festige bereits gelernte Varianten mit zeitlich passenden Wiederholungen.</p><div class="card-foot"><span>${due} Wiederholungen fällig</span><span>→</span></div></article>
+      <article class="card interactive" data-page="games"><div class="card-icon">⌁</div><h3>Partieprofil</h3><p>Prüfe deine öffentlichen Chess.com-Partien und finde wiederkehrende Bewertungsverluste.</p><div class="card-foot"><span>${analysed} Partien analysiert</span><span>→</span></div></article>
+      <article class="card interactive" data-page="engine"><div class="card-icon">♟</div><h3>Engine-Sparring</h3><p>Spiele gegen Stockfish und übe, Entscheidungen bewusst zu treffen.</p><div class="card-foot"><span>Spiel gegen die Engine</span><span>→</span></div></article>
+      <article class="card interactive" data-page="progress"><div class="card-icon">▥</div><h3>Fortschritt</h3><p>Behalte deine Trainingsroutine und deine Entwicklung im Überblick.</p><div class="card-foot"><span>Persönliche Statistiken</span><span>→</span></div></article>
+    </div>
+  `;
+}
 function renderAcademy(){
  const white=OPENING_LIBRARY.filter(x=>x.group==='Weiß'),black=OPENING_LIBRARY.filter(x=>x.group==='Schwarz');
  const list=OPENING_LIBRARY.filter(x=>activeFilter==='Alle'||x.group===activeFilter);
@@ -496,7 +589,7 @@ function gradeQuiz(grade){const due=dueReview();if(!due.length)return;const card
 function renderTactics(){main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">TACTICAL INTELLIGENCE · V4</div><h1 class="h1">Rechne, bevor du ziehst.</h1><p class="sub">Trainiere nicht nur Mustererkennung: Suche zuerst Kandidatenzüge, prüfe gegnerische Antworten und kontrolliere anschließend mit der Engine.</p></div><div class="grid two"><div class="card"><div class="card-icon">♕</div><h3>Matt in einem Zug</h3><p>Finde den direkten Abschluss in einer bekannten Trainingsstellung. Achte auf die Deckung des Zielfeldes und alle Fluchtfelder.</p><div class="card-foot"><span class="tag gold">Einsteiger-Aufgabe</span><button class="btn small primary" data-action="tactic-mate">Aufgabe starten →</button></div></div><div class="card"><div class="card-icon">⌕</div><h3>Eigene Berechnung</h3><p>Stelle eine Position im Analyse-Labor auf und berechne drei Kandidatenzüge, bevor du die Engine fragst.</p><div class="card-foot"><span class="tag muted">Analyse-Labor</span><button class="btn small" data-page="analysis">Öffnen →</button></div></div></div><div class="v3-panel" style="margin-top:16px"><div class="eyebrow">DEIN RECHEN-CHECK</div><h3>Die 5-Fragen-Routine</h3><div class="grid two"><div><strong>1. Was droht der Gegner?</strong><p class="v3-note">Prüfe Schachgebote, Schlagzüge und direkte Drohungen.</p></div><div><strong>2. Welche Kandidatenzüge gibt es?</strong><p class="v3-note">Suche zuerst nach Schachs, Schlagzügen und konkreten Drohungen.</p></div><div><strong>3. Was ist seine beste Antwort?</strong><p class="v3-note">Rechne nicht nur deinen Wunschzug – suche die stärkste Gegenwehr.</p></div><div><strong>4. Was bleibt am Ende übrig?</strong><p class="v3-note">Bewerte Material, Königssicherheit, Figurenaktivität und Bauernstruktur.</p></div><div><strong>5. Erst jetzt entscheiden</strong><p class="v3-note">Wähle den Zug, dessen Variante du am besten verstanden hast.</p></div></div></div><div class="v3-note">Die Matt-in-einem-Aufgabe ist ein Einstieg. Eine große, thematisch sortierte Puzzle-Datenbank wird als eigener Ausbau ergänzt; es werden keine ungeprüften Zufallsstellungen als Rätsel ausgegeben.</div>`;}
 function renderProgress(){const doneVariants=Object.values(data.v2Done||{}).filter(Boolean).length;const totalVariants=OPENING_LIBRARY.reduce((n,x)=>n+x.variations.length,0);const completedOpenings=OPENING_LIBRARY.filter(x=>x.variations.some(v=>data.v2Done[x.id+':'+v.id])).length;const reviewCount=Object.values(data.review).filter(x=>x.stage>0).length;main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">PROGRESS & ANALYSE</div><h1 class="h1">Dein Fortschritt.</h1><p class="sub">Hier siehst du, welche Eröffnungsvarianten du bereits durchgespielt hast. Es werden keine künstlichen Spielstärken oder Elo-Werte erfunden.</p></div><div class="stat-row"><div class="stat"><div class="value">${doneVariants}/${totalVariants}</div><div class="label">Varianten abgeschlossen</div></div><div class="stat"><div class="value">${data.sessions}</div><div class="label">Abgeschlossene Lerneinheiten</div></div><div class="stat"><div class="value">${reviewCount}</div><div class="label">Wiederholte Lernkarten</div></div></div><div class="section-head"><div><div class="section-title">Eröffnungsrepertoire</div><div class="section-desc">Fortschritt pro Eröffnungssystem.</div></div></div><div class="grid">${OPENING_LIBRARY.map(op=>{const n=op.variations.filter(v=>data.v2Done[op.id+':'+v.id]).length;return `<div class="card"><div class="module-row"><div class="lesson-symbol" style="width:44px;height:44px;font-size:22px">${op.symbol}</div><div class="meta"><strong>${safe(op.title)}</strong><span>${n}/${op.variations.length} Varianten abgeschlossen · Du spielst ${op.group}</span><div class="progress-track" style="margin-top:8px"><div class="progress-fill" style="width:${Math.round(n/op.variations.length*100)}%"></div></div></div><button class="btn small" data-action="opening-detail" data-id="${op.id}">Öffnen</button></div></div>`;}).join('')}</div><div class="section-head"><div><div class="section-title">Deine Daten</div><div class="section-desc">Lokal auf diesem Gerät gespeichert.</div></div></div><div class="card"><p>Deine Lernstände und Figureneinstellungen bleiben auf diesem Gerät. Es gibt noch keine Elo-Schätzung, weil dafür vollständige Partien und eine aussagekräftige Engine-Analyse nötig wären.</p><div class="hero-actions"><button class="btn" data-action="export">Daten exportieren</button><button class="btn" data-action="reset-data">Lernfortschritt zurücksetzen</button></div></div>`;}
 function renderPlay(){main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">PLAY & SPARRING · V4</div><h1 class="h1">Spiele gegen die Engine.</h1><p class="sub">Wähle eine Farbe und eine passende Schwierigkeit. Die Engine läuft in einem Web Worker, damit das Brett bedienbar bleibt.</p></div><div class="v3-hero"><div class="eyebrow">STOCKFISH 19 · WEBASSEMBLY</div><h2 style="margin:8px 0">Dein Trainingsgegner ist bereit.</h2><p class="sub">Verschiedene Spielstärken lassen sich über die Engine-Schwierigkeit einstellen. Die Stilprofile verändern die Auswahl aus mehreren starken Kandidatenzügen – sie sind keine echten menschlichen Persönlichkeiten.</p><button class="btn primary" data-page="engine">Engine-Spiel öffnen →</button></div><div class="grid two"><div class="card"><h3>Einsteiger</h3><p>Weniger Engine-Stärke und mehr Zeit, um Pläne zu erkennen.</p></div><div class="card"><h3>Fortgeschritten</h3><p>Höhere Rechentiefe und weniger einfache Fehler.</p></div><div class="card"><h3>Starke Herausforderung</h3><p>Die Engine spielt nahe an ihrer vollen verfügbaren Lite-Stärke.</p></div><div class="card"><h3>Analyse statt Ergebnis</h3><p>Nach der Partie untersuchst du kritische Entscheidungen und lernst aus deinen Fehlern.</p></div></div><div class="v3-note">Hinweis: Engine-Spielstufen sind interne Schwierigkeitsstufen und keine offiziellen Elo-Ratings. Die Spielstärke hängt außerdem von Gerät, Browser und Rechentiefe ab.</div>`;}
-function handleAction(el){const a=el.dataset.action;if(a==='open-academy')setPage('academy');if(a==='open-memory')setPage('memory');if(a==='open-tactics')setPage('tactics');if(a==='open-progress')setPage('progress');if(a==='cc-save')cmPageSaveChessCom();if(a==='cc-sync')cmStartChessComSync(true);if(a==='cc-continue')cmRunChessComAnalysisBatch(40);if(a==='engine-start')startEngineGame();if(a==='engine-reset')startEngineGame(true);if(a==='engine-undo')engineUndo();if(a==='engine-analyze')runCurrentAnalysis();if(a==='engine-review')startGameReview();if(a==='engine-pgn')downloadPGN();if(a==='analysis-run')runFenAnalysis();if(a==='analysis-explorer')loadOpeningExplorer();if(a==='analysis-use-game')useCurrentGamePosition();if(a==='tactic-mate')startMatePuzzle();if(a==='lesson')startLesson(el.dataset.id);if(a==='opening-detail'){activeOpeningV2=OPENING_LIBRARY.find(x=>x.id===el.dataset.id)||null;currentPage='opening-detail';render();updateNav();}if(a==='start-opening')startOpeningV2(el.dataset.id,el.dataset.variation);if(a==='random-opening'){const op=OPENING_LIBRARY.find(x=>x.id===el.dataset.id);if(op){const pick=op.variations[Math.floor(Math.random()*op.variations.length)];startOpeningV2(op.id,pick.id);}}if(a==='switch-opening-var')startOpeningV2(el.dataset.id,el.dataset.variation);if(a==='back-home')setPage('home');if(a==='filter'){activeFilter=el.dataset.filter;renderAcademy();}if(a==='undo')undo();if(a==='restart')restart();if(a==='v2-undo')v2Undo();if(a==='v2-restart')v2Restart();if(a==='v2-hint')v2Hint();if(a==='v2-plan')v2ShowPlan();if(a==='v2-free'){v2Guided=false;if(game)game.lastExplanation='Freies Erkunden ist aktiv. Du kannst jetzt beide Farben selbst spielen.';renderV2Lesson();}if(a==='piece-set')updateSettings('pieceSet',el.dataset.value);if(a==='board-theme')updateSettings('boardTheme',el.dataset.value);if(a==='toggle-coordinates')updateSettings('coordinates',!settings.coordinates);if(a==='settings-reset'){settings={pieceSet:'classic',boardTheme:'green',coordinates:true};saveSettings();applyAppearance();renderSettings();}if(a==='hint')showHint();if(a==='show-plan')showPlan();if(a==='cancel-promotion'){pendingPromotion=null;document.getElementById('promotionBox')?.remove();}if(a==='reveal-quiz')revealQuiz();if(a==='next-quiz'){quizChoice=null;quizRevealed=false;renderMemory();}if(a==='export')exportData();if(a==='reset-data')resetData();if(a==='v4-local-next')v4NextLocalPuzzle();if(a==='v4-daily')loadV4DailyPuzzle();if(a==='v4-hint')v4PuzzleHint();if(a==='v4-restart')v4RestartPuzzle();if(a==='v4-open-memory')setPage('memory');if(a==='v4-open-analysis')v4OpenPuzzleInAnalysis();if(a==='v4-plan-mini')v4StartPlan('mini');if(a==='v4-plan-deep')v4StartPlan('deep');}
+function handleAction(el){const a=el.dataset.action;if(a==='open-academy')setPage('academy');if(a==='open-memory')setPage('memory');if(a==='open-tactics')setPage('tactics');if(a==='open-progress')setPage('progress');if(a==='cc-save')cmPageSaveChessCom();if(a==='cc-sync')cmStartChessComSync(true);if(a==='cc-continue')cmResumeChessComAnalysis();if(a==='cc-pause')cmPauseChessComAnalysis();if(a==='engine-start')startEngineGame();if(a==='engine-reset')startEngineGame(true);if(a==='engine-undo')engineUndo();if(a==='engine-analyze')runCurrentAnalysis();if(a==='engine-review')startGameReview();if(a==='engine-pgn')downloadPGN();if(a==='analysis-run')runFenAnalysis();if(a==='analysis-explorer')loadOpeningExplorer();if(a==='analysis-use-game')useCurrentGamePosition();if(a==='tactic-mate')startMatePuzzle();if(a==='lesson')startLesson(el.dataset.id);if(a==='opening-detail'){activeOpeningV2=OPENING_LIBRARY.find(x=>x.id===el.dataset.id)||null;currentPage='opening-detail';render();updateNav();}if(a==='start-opening')startOpeningV2(el.dataset.id,el.dataset.variation);if(a==='random-opening'){const op=OPENING_LIBRARY.find(x=>x.id===el.dataset.id);if(op){const pick=op.variations[Math.floor(Math.random()*op.variations.length)];startOpeningV2(op.id,pick.id);}}if(a==='switch-opening-var')startOpeningV2(el.dataset.id,el.dataset.variation);if(a==='back-home')setPage('home');if(a==='filter'){activeFilter=el.dataset.filter;renderAcademy();}if(a==='undo')undo();if(a==='restart')restart();if(a==='v2-undo')v2Undo();if(a==='v2-restart')v2Restart();if(a==='v2-hint')v2Hint();if(a==='v2-plan')v2ShowPlan();if(a==='v2-free'){v2Guided=false;if(game)game.lastExplanation='Freies Erkunden ist aktiv. Du kannst jetzt beide Farben selbst spielen.';renderV2Lesson();}if(a==='piece-set')updateSettings('pieceSet',el.dataset.value);if(a==='board-theme')updateSettings('boardTheme',el.dataset.value);if(a==='toggle-coordinates')updateSettings('coordinates',!settings.coordinates);if(a==='settings-reset'){settings={pieceSet:'classic',boardTheme:'green',coordinates:true};saveSettings();applyAppearance();renderSettings();}if(a==='hint')showHint();if(a==='show-plan')showPlan();if(a==='cancel-promotion'){pendingPromotion=null;document.getElementById('promotionBox')?.remove();}if(a==='reveal-quiz')revealQuiz();if(a==='next-quiz'){quizChoice=null;quizRevealed=false;renderMemory();}if(a==='export')exportData();if(a==='reset-data')resetData();if(a==='v4-local-next')v4NextLocalPuzzle();if(a==='v4-daily')loadV4DailyPuzzle();if(a==='v4-hint')v4PuzzleHint();if(a==='v4-restart')v4RestartPuzzle();if(a==='v4-open-memory')setPage('memory');if(a==='v4-open-analysis')v4OpenPuzzleInAnalysis();if(a==='v4-plan-mini')v4StartPlan('mini');if(a==='v4-plan-deep')v4StartPlan('deep');}
 document.addEventListener('click',e=>{const nav=e.target.closest('[data-page]');if(nav){setPage(nav.dataset.page);return;}const square=e.target.closest('[data-square]');if(square){boardClick(Number(square.dataset.square));return;}const promotion=e.target.closest('[data-promotion]');if(promotion&&pendingPromotion){const m=pendingPromotion.find(x=>x[2]===promotion.dataset.promotion);if(m){if(currentPage==='tactics')v4AttemptPuzzleMove(m);else if(currentPage==='v2lesson')v2MoveSelected(m);else if(currentPage==='engine'){pendingPromotion=null;enginePushMove(m,'player');selected=-1;renderEngine();if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));}else moveSelected(m);}return;}const quiz=e.target.closest('[data-quiz]');if(quiz&&!quizRevealed){quizChoice=Number(quiz.dataset.quiz);document.querySelectorAll('[data-quiz]').forEach(b=>b.classList.toggle('selected',b===quiz));const checkButton=document.querySelector('[data-action="reveal-quiz"]');if(checkButton)checkButton.disabled=false;return;}const grade=e.target.closest('[data-grade]');if(grade){gradeQuiz(grade.dataset.grade);return;}const action=e.target.closest('[data-action]');if(action){handleAction(action);return;}
   const select=e.target.closest('[data-v3-setting]');if(select){if(select.dataset.v3Setting==='strength')engineStrength=Number(select.value);if(select.dataset.v3Setting==='style')engineStyle=select.value;if(select.dataset.v3Setting==='color')enginePlayerSide=Number(select.value);}});
 function exportData(){const blob=new Blob([JSON.stringify({app:'CHESS MASTERY',version:4,exportedAt:new Date().toISOString(),data,settings},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='chess-mastery-fortschritt.json';a.click();URL.revokeObjectURL(url);toast('Export vorbereitet.');}
@@ -538,8 +631,15 @@ function engineMessage(line){
    const playedWhite=engineScoreWhite(engineLines[0],task.afterFen);const loss=task.mover===1?task.bestWhite-playedWhite:playedWhite-task.bestWhite;engineReviewResults.push({san:task.moveSan,loss:Math.max(0,loss),best:task.bestWhite,played:playedWhite});engineReviewIndex++;const reviewEl=document.getElementById('gameReviewResults');if(reviewEl)reviewEl.innerHTML=renderGameReviewResults();runNextReview();return;
   }
   if(task.kind==='chesscom-review'){
+   if(cmChessComPaused||!cmChessComAnalysisRunning)return;
    if(task.phase==='before'){
     task.bestWhite=engineScoreWhite(engineLines[0],task.beforeFen);
+    const bestUci=engineLines[0]?.pv?.[0];
+    if(bestUci){
+      const pos=parseFen(task.beforeFen);
+      const bestMove=legal(pos).find(m=>uci(m)===bestUci);
+      task.bestMoveSan=bestMove?san(pos,bestMove):bestUci;
+    }
     task.phase='after';task.fen=task.afterFen;engineTask=task;sendEngineTask();return;
    }
    const playedWhite=engineScoreWhite(engineLines[0],task.afterFen);
@@ -753,7 +853,19 @@ function cmOpen(){
 cmAccountButton?.addEventListener("click",cmOpen);
 document.getElementById("cmAuthClose")?.addEventListener("click",()=>cmBackdrop.classList.remove("open"));
 cmBackdrop?.addEventListener("click",e=>{if(e.target===cmBackdrop)cmBackdrop.classList.remove("open");});
-document.getElementById("cmAuthToggle")?.addEventListener("click",()=>{cmAuthMode=cmAuthMode==="signin"?"signup":"signin";document.getElementById("cmAuthTitle").textContent=cmAuthMode==="signup"?"Konto erstellen":"Dein persönliches Konto";document.getElementById("cmAuthSubmit").textContent=cmAuthMode==="signup"?"Registrieren":"Anmelden";document.getElementById("cmAuthToggle").textContent=cmAuthMode==="signup"?"Zum Login":"Konto erstellen";document.getElementById("cmAuthPassword").autocomplete=cmAuthMode==="signup"?"new-password":"current-password";cmStatus("");});
+document.getElementById("cmAuthToggle")?.addEventListener("click",()=>{
+  cmAuthMode=cmAuthMode==="signin"?"signup":"signin";
+  const signup=cmAuthMode==="signup";
+  document.getElementById("cmAuthTitle").textContent=signup?"Konto erstellen":"Dein persönliches Konto";
+  document.getElementById("cmAuthSubmit").textContent=signup?"Registrieren":"Anmelden";
+  document.getElementById("cmAuthToggle").textContent=signup?"Zum Login":"Konto erstellen";
+  document.getElementById("cmAuthPassword").autocomplete=signup?"new-password":"current-password";
+  const chessField=document.getElementById("cmChessComUsername");
+  if(chessField)chessField.required=signup;
+  const requirement=document.getElementById("cmChessComRequirement");
+  if(requirement)requirement.textContent=signup?"(erforderlich)":"(optional)";
+  cmStatus("");
+});
 document.getElementById("cmAuthSubmit")?.addEventListener("click",async()=>{
   const b=document.getElementById("cmAuthSubmit");
   if(!cmSupabase){
@@ -765,6 +877,7 @@ document.getElementById("cmAuthSubmit")?.addEventListener("click",async()=>{
   const password=document.getElementById("cmAuthPassword").value;
   const chessName=(document.getElementById("cmChessComUsername").value||"").trim().replace(/^@/,"");
   if(!email||password.length<8){cmStatus("Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.");return;}
+  if(cmAuthMode==="signup"&&!chessName){cmStatus("Bitte gib bei der Registrierung deinen Chess.com-Benutzernamen an.");return;}
   if(chessName&&!/^[A-Za-z0-9_-]{1,30}$/.test(chessName)){cmStatus("Bitte nur deinen Chess.com-Benutzernamen ohne Leerzeichen eingeben.");return;}
   if(chessName){try{localStorage.setItem("cm-pending-chesscom-profile",JSON.stringify({email:email.toLowerCase(),username:chessName}));}catch(e){cmStatus("Der Benutzername konnte nicht lokal vorgemerkt werden.");return;}}
   b.disabled=true;cmStatus("Bitte warten …");
@@ -808,8 +921,10 @@ document.getElementById("cmAuthLogout")?.addEventListener("click",async()=>{if(!
    wenn der Browser/die installierte App vollständig geschlossen ist. */
 let cmChessComSyncPromise=null;
 let cmChessComAnalysisRunning=false;
-let cmChessComBatchRemaining=0;
+let cmChessComPaused=false;
+let cmChessComBatchRemaining=Number.MAX_SAFE_INTEGER;
 let cmChessComLastMoveSave=0;
+let cmChessComSessionMoves=0;
 
 function cmChessComState(){
   if(!data.v4||typeof data.v4!=="object")data.v4=JSON.parse(JSON.stringify(V4_DEFAULTS));
@@ -989,9 +1104,12 @@ async function cmStartChessComSync(force){
       state.lastError=null;state.lastSyncAt=Date.now();saveData();
       if(state.pendingGames.length){
         cmChessComStatus(state.pendingGames.length+" Partie(n) warten auf Engine-Analyse.");
-        cmRunChessComAnalysisBatch(40);
+        cmChessComAnalysisRunning=false;cmChessComPaused=false;cmRunChessComAnalysisBatch();
+      }else if(!state.initialScanComplete){
+        cmChessComStatus("Dieses Monatsarchiv enthielt keine neuen Partien. Das nächste Archiv wird automatisch geprüft …");
+        setTimeout(()=>{if(!cmChessComPaused&&cmUser&&cmCloudReady)cmStartChessComSync(true);},900);
       }else{
-        cmChessComStatus(state.initialScanComplete?"Keine neuen Partien gefunden. Dein Partieprofil ist aktuell.":"Dieses Archiv enthielt keine neuen Partien. Beim nächsten Start geht es mit dem nächsten Monat weiter.");
+        cmChessComStatus("Keine neuen Partien gefunden. Dein Partieprofil ist aktuell.");
         if(currentPage==="games")renderChessComPage();
       }
     }catch(e){
@@ -1018,18 +1136,18 @@ function cmCompleteChessComMove(task,loss){
   else if(loss>=0.8){g.mistakes++;state.stats.mistakes++;kind="Fehler";}
   else if(loss>=0.3){g.inaccuracies++;state.stats.inaccuracies++;kind="Ungenauigkeit";}
   if(kind){
-    g.errors.push({san:move.san,loss:Number(loss.toFixed(2)),phase,ply:move.ply,kind});
-    g.errors.sort((a,b)=>b.loss-a.loss);g.errors=g.errors.slice(0,5);
+    if(!Array.isArray(g.errors))g.errors=[];
+    g.errors.push({san:move.san,playedMove:move.san,bestMove:task.bestMoveSan||"",loss:Number(loss.toFixed(2)),phase,ply:move.ply,kind});
   }
   g.moveIndex++;
   cmChessComBatchRemaining=Math.max(0,cmChessComBatchRemaining-1);
-  if(Date.now()-cmChessComLastMoveSave>2500||g.moveIndex>=g.moves.length||cmChessComBatchRemaining===0){
+  cmChessComSessionMoves++;
+  if(Date.now()-cmChessComLastMoveSave>1800||g.moveIndex>=g.moves.length){
     cmChessComLastMoveSave=Date.now();saveData();
   }
-  cmChessComStatus("Analysiere "+g.opponent+": "+g.moveIndex+" von "+g.moves.length+" eigenen Zügen · noch "+cmChessComBatchRemaining+" in diesem Durchlauf.");
+  cmChessComStatus("Analysiere "+g.opponent+": "+g.moveIndex+" von "+g.moves.length+" eigenen Zügen · "+state.pendingGames.length+" Partie(n) warten.");
   if(g.moveIndex>=g.moves.length)cmFinishChessComGame(state,g);
-}
-function cmFinishChessComGame(state,g){
+}function cmFinishChessComGame(state,g){
   const finished={
     id:g.id,url:g.url,date:g.date,opponent:g.opponent,color:g.color,result:g.result,timeClass:g.timeClass,
     myRating:g.myRating,opponentRating:g.opponentRating,movesAnalyzed:g.movesAnalyzed,
@@ -1039,36 +1157,61 @@ function cmFinishChessComGame(state,g){
   };
   state.processedIds.push(g.id);
   if(state.processedIds.length>10000)state.processedIds=state.processedIds.slice(-10000);
-  state.games.unshift(finished);state.games=state.games.slice(0,100);
+  state.games.unshift(finished);state.games=state.games.slice(0,2000);
   state.stats.gamesAnalyzed=(state.stats.gamesAnalyzed||0)+1;
   state.pendingGames.shift();saveData();
   cmChessComStatus("Partie gegen "+g.opponent+" analysiert. "+state.pendingGames.length+" weitere Partie(n) warten.");
   if(currentPage==="games")renderChessComPage();
 }
-function cmRunChessComAnalysisBatch(limit){
-  if(cmChessComAnalysisRunning)return;
+function cmRunChessComAnalysisBatch(){
+  if(cmChessComAnalysisRunning||cmChessComPaused)return;
   const state=cmChessComState();
-  if(!cmUser||!cmCloudReady||!state.pendingGames.length){cmChessComStatus("Keine wartenden Partien zur Analyse.");return;}
+  if(!cmUser||!cmCloudReady){cmChessComStatus("Bitte zuerst mit deinem CHESS-MASTERY-Konto anmelden.");return;}
   if(currentPage==="engine"||currentPage==="analysis"){cmChessComStatus("Analyse pausiert, solange du die Engine oder das Analyse-Labor benutzt.");return;}
-  cmChessComAnalysisRunning=true;cmChessComBatchRemaining=Number(limit)||40;
-  cmChessComStatus("Stockfish wird für dein Partieprofil gestartet …");
-  cmRunNextChessComMove();
+  cmChessComAnalysisRunning=true;cmChessComBatchRemaining=Number.MAX_SAFE_INTEGER;
+  cmChessComStatus("Fortlaufende Analyse gestartet. Jeder abgeschlossene Zug wird zwischengespeichert.");
+  if(!state.pendingGames.length){
+    cmChessComAnalysisRunning=false;
+    cmStartChessComSync(true);
+    return;
+  }
+  if(engineReady)cmRunNextChessComMove();
+  else if(!ensureEngine()){
+    cmChessComAnalysisRunning=false;
+    cmChessComStatus("Stockfish konnte nicht gestartet werden. Prüfe deine Internetverbindung.");
+    if(currentPage==="games")renderChessComPage();
+  }
 }
-function cmRunNextChessComMove(){
-  if(!cmChessComAnalysisRunning)return;
-  if(cmChessComBatchRemaining<=0){
-    cmChessComAnalysisRunning=false;saveData();
-    cmChessComStatus("Dieser Analyse-Durchlauf ist fertig. "+cmChessComState().pendingGames.length+" Partie(n) warten noch. Du kannst fortsetzen oder beim nächsten App-Start automatisch weiterarbeiten.");
-    if(currentPage==="games")renderChessComPage();return;
-  }
+function cmPauseChessComAnalysis(){
+  if(!cmChessComAnalysisRunning&&!engineTask)return;
+  cmChessComPaused=true;cmChessComAnalysisRunning=false;
+  if(engineTask?.kind==="chesscom-review"&&engineBusy&&engineWorker)engineWorker.postMessage("stop");
+  saveData();
+  cmChessComStatus("Analyse pausiert. Dein Zwischenstand ist gespeichert.");
+  if(currentPage==="games")renderChessComPage();
+}
+function cmResumeChessComAnalysis(){
+  if(!cmUser||!cmCloudReady){cmChessComStatus("Bitte zuerst anmelden.");return;}
+  cmChessComPaused=false;
+  if(cmChessComState().pendingGames.length)cmRunChessComAnalysisBatch();
+  else cmStartChessComSync(true);
+}function cmRunNextChessComMove(){
+  if(!cmChessComAnalysisRunning||cmChessComPaused)return;
   if(currentPage==="engine"||currentPage==="analysis"){
-    cmChessComAnalysisRunning=false;cmChessComStatus("Analyse angehalten, damit die Engine-Seite frei bleibt.");return;
+    cmChessComAnalysisRunning=false;cmChessComStatus("Analyse angehalten, damit die Engine-Seite frei bleibt.");saveData();return;
   }
-  if(engineTask||engineBusy){setTimeout(cmRunNextChessComMove,500);return;}
+  if(engineTask||engineBusy){setTimeout(cmRunNextChessComMove,350);return;}
   const state=cmChessComState(),g=state.pendingGames[0];
   if(!g){
-    cmChessComAnalysisRunning=false;saveData();cmChessComStatus("Alle importierten Partien wurden analysiert.");
-    if(currentPage==="games")renderChessComPage();return;
+    cmChessComAnalysisRunning=false;saveData();
+    if(!state.initialScanComplete){
+      cmChessComStatus("Aktueller Stapel fertig. Das nächste Monatsarchiv wird geladen …");
+      setTimeout(()=>{if(!cmChessComPaused&&cmUser&&cmCloudReady)cmStartChessComSync(true);},900);
+    }else{
+      cmChessComStatus("Alle derzeit verfügbaren öffentlichen Partien wurden verarbeitet. Neue Partien werden beim nächsten Öffnen geprüft.");
+      if(currentPage==="games")renderChessComPage();
+    }
+    return;
   }
   if(!g.moves||!g.moves.length){cmFinishChessComGame(state,g);setTimeout(cmRunNextChessComMove,0);return;}
   if(g.moveIndex>=g.moves.length){cmFinishChessComGame(state,g);setTimeout(cmRunNextChessComMove,0);return;}
@@ -1079,8 +1222,7 @@ function cmRunNextChessComMove(){
     engineTask=null;cmChessComAnalysisRunning=false;cmChessComStatus("Die Engine konnte nicht gestartet werden. Prüfe deine Internetverbindung und versuche es erneut.");
     if(currentPage==="games")renderChessComPage();
   }
-}
-function cmChessComRecommendations(state){
+}function cmChessComRecommendations(state){
   const stats=state.stats||{},phases=stats.phases||{};
   if((stats.movesAnalyzed||0)<12)return {title:"Wir sammeln zuerst Vergleichsdaten",text:"Sobald mindestens zwölf deiner eigenen Züge geprüft sind, kann die App erste verlässliche Trainingsschwerpunkte vorschlagen.",action:"games",button:"Weiter analysieren"};
   let weakest="opening",worst=-1;
@@ -1099,19 +1241,27 @@ function renderChessComPage(){
   const games=state.games||[],pending=state.pendingGames||[];
   const avg=(stats.movesAnalyzed||0)?((games.reduce((n,g)=>n+(g.averageLoss||0)*(g.movesAnalyzed||0),0)/Math.max(1,games.reduce((n,g)=>n+(g.movesAnalyzed||0),0))).toFixed(2)):"—";
   const last=state.lastSyncAt?new Date(state.lastSyncAt).toLocaleString("de-DE"):"Noch nicht synchronisiert";
+  const allErrors=games.flatMap(g=>(g.errors||[]).map(e=>({...e,opponent:g.opponent,date:g.date,url:g.url}))).sort((a,b)=>b.loss-a.loss);
+  const errorRows=allErrors.slice(0,12).map(e=>'<div class="cc-error-row"><div><strong>'+safe(e.kind)+' · '+safe(e.playedMove||e.san||"Zug")+' '+(e.bestMove?'→ '+safe(e.bestMove):'')+'</strong><small>'+safe(e.opponent)+' · '+safe(new Date(e.date).toLocaleDateString("de-DE"))+' · '+safe(cmPhaseLabel(e.phase))+' · Halbzug '+e.ply+'</small></div><span class="cc-error-loss">−'+Number(e.loss||0).toFixed(2)+'</span></div>').join("");
   const gameRows=games.slice(0,8).map(g=>'<div class="cc-game-row"><div class="cc-game-main"><strong>'+safe(g.opponent)+'</strong><span>'+safe(new Date(g.date).toLocaleDateString("de-DE"))+' · '+safe(g.color)+' · '+safe(g.timeClass)+'</span></div><div class="cc-game-score"><b>'+g.movesAnalyzed+'</b><small>Züge</small></div><div class="cc-game-score"><b>'+g.blunders+'</b><small>grobe Fehler</small></div></div>').join("");
   const phaseNames=["opening","middlegame","endgame"];
   const phaseRows=phaseNames.map(p=>{const x=stats.phases?.[p]||{},mean=x.moves?x.loss/x.moves:0;return '<div class="cc-phase-row"><span>'+cmPhaseLabel(p)+'</span><div class="cc-track"><i style="width:'+Math.min(100,Math.max(0,mean*35))+'%"></i></div><b>'+mean.toFixed(2)+'</b></div>';}).join("");
+  const totalArchives=state.archives?.length||0;
+  const cursor=Number.isInteger(state.archiveCursor)?state.archiveCursor:null;
+  const archivesDone=state.initialScanComplete?totalArchives:(cursor===null?0:Math.max(0,totalArchives-1-cursor));
+  const archivePct=totalArchives?Math.round(archivesDone/totalArchives*100):0;
+  const statusText=cmChessComPaused?"Pausiert · Zwischenstand gespeichert":cmChessComAnalysisRunning?"Analyse läuft · "+cmChessComSessionMoves+" Züge in dieser Sitzung":state.lastError||"Bereit";
   main.innerHTML=navButtons()+
-    '<section class="cc-hero"><div><div class="eyebrow">PARTIEPROFIL · ADAPTIVES TRAINING</div><h1 class="h1">Aus deinen Partien lernen.</h1><p class="sub">Verbinde deinen öffentlichen Chess.com-Benutzernamen. CHESS MASTERY prüft deine eigenen Züge mit Stockfish und erstellt daraus persönliche Trainingsschwerpunkte.</p><div class="cc-tags"><span class="cc-tag">Öffentliche Partien</span><span class="cc-tag">Schrittweise Analyse</span><span class="cc-tag">Privates Lernprofil</span></div></div></section>'+
-    '<div class="cc-connect card"><div class="cc-connect-head"><div><div class="section-title">Chess.com-Profil</div><div class="section-desc">Nur Benutzername – kein Chess.com-Passwort nötig.</div></div><span class="cc-profile-mark">♞</span></div><div class="cc-connect-form"><input id="cmChessComPageName" class="v3-input" type="text" maxlength="30" placeholder="Chess.com-Benutzername" value="'+safe(username)+'"><button class="btn primary" data-action="cc-save">Speichern</button></div><div class="cc-note">Die App nutzt die offizielle, öffentliche Chess.com-Schnittstelle. Sie ist unabhängig und wird nicht von Chess.com betrieben. Öffentliche Daten können bis zu 12 Stunden verzögert sein.</div></div>'+
-    '<div class="cc-actions"><button class="btn primary" data-action="cc-sync" '+(!username||!cmUser?'disabled':'')+'>Partien synchronisieren</button><button class="btn" data-action="cc-continue" '+(!pending.length?'disabled':'')+'>Analyse fortsetzen ('+pending.length+')</button><span id="cmChessComStatus" class="cc-status">'+safe(cmChessComAnalysisRunning?"Analyse läuft …":state.lastError||"Bereit")+'</span></div>'+
-    '<div class="cc-stats"><div class="cc-stat"><b>'+stats.gamesAnalyzed+'</b><span>analysierte Partien</span></div><div class="cc-stat"><b>'+stats.movesAnalyzed+'</b><span>deine geprüften Züge</span></div><div class="cc-stat"><b>'+stats.mistakes+'</b><span>Fehler</span></div><div class="cc-stat"><b>'+stats.blunders+'</b><span>grobe Fehler</span></div></div>'+
-    '<div class="cc-columns"><section class="card"><div class="section-title">Dein Trainingsschwerpunkt</div><div class="cc-recommend"><div class="cc-recommend-icon">✦</div><div><h3>'+safe(rec.title)+'</h3><p>'+safe(rec.text)+'</p><button class="btn small primary" data-page="'+rec.action+'">'+safe(rec.button)+'</button></div></div><div class="section-head"><div><div class="section-title">Wo gehen am meisten Punkte verloren?</div><div class="section-desc">Durchschnittlicher Bewertungsverlust pro eigenem Zug · kleiner ist besser.</div></div></div>'+phaseRows+'<div class="cc-footnote">Die Schätzung basiert auf einer kompakten Stockfish-Analyse auf deinem Gerät. Sie ist keine offizielle Chess.com-Auswertung und kann bei geringer Suchtiefe abweichen.</div></section>'+
-    '<section class="card"><div class="section-title">Letzte analysierte Partien</div><div class="section-desc">Durchschnittlicher Verlust: '+avg+' Bauern pro eigenem Zug.</div>'+ (gameRows||'<div class="cc-empty">Noch keine Partien analysiert. Speichere deinen Chess.com-Namen und starte die Synchronisierung.</div>')+'</section></div>'+
-    '<div class="cc-footer-note">Zuletzt geprüft: '+safe(last)+'. Wartend: '+pending.length+' Partie(n).'+(state.archiveCursor!==null&&state.archiveCursor>=0?' Ältere Archive werden bei weiteren Starts nachgeladen.':'')+' Die App kann nicht weiteranalysieren, wenn sie vollständig geschlossen ist. Beim nächsten Öffnen setzt sie gespeicherte Aufgaben fort.</div>';
-}
-function cmOpenChessComSettings(){
+    '<section class="cc-hero"><div><div class="eyebrow">PARTIEPROFIL · PERSÖNLICHE AUSWERTUNG</div><h1 class="h1">Aus deinen Partien lernen.</h1><p class="sub">Verbinde deinen öffentlichen Chess.com-Benutzernamen. Deine eigenen Züge werden lokal mit Stockfish geprüft und daraus entstehen persönliche Trainingsschwerpunkte.</p><div class="cc-tags"><span class="cc-tag">Öffentliche Partien</span><span class="cc-tag">Fortsetzbare Analyse</span><span class="cc-tag">Individuelles Training</span></div></div></section>'+
+    '<div class="cc-connect card"><div class="cc-connect-head"><div><div class="section-title">Chess.com-Profil</div><div class="section-desc">Nur Benutzername – kein Chess.com-Passwort nötig.</div></div><span class="cc-profile-mark">♞</span></div><div class="cc-connect-form"><input id="cmChessComPageName" class="v3-input" type="text" maxlength="30" placeholder="Chess.com-Benutzername" value="'+safe(username)+'"><button class="btn primary" data-action="cc-save">Speichern</button></div><div class="cc-note">Die App nutzt die offizielle öffentliche Schnittstelle. Sie ist unabhängig und nicht mit Chess.com verbunden. Öffentliche Daten können bis zu 12 Stunden verzögert sein.</div></div>'+
+    '<div class="cc-progress"><div class="cc-progress-line"><strong>Archivfortschritt</strong><span>'+archivesDone+' / '+totalArchives+' Monate</span></div><div class="cc-progress-bar"><i style="width:'+archivePct+'%"></i></div></div>'+
+    '<div class="cc-actions"><button class="btn primary" data-action="cc-sync" '+(!username||!cmUser?'disabled':'')+'>Neue Partien prüfen</button><button class="btn" data-action="cc-continue" '+(!cmUser?'disabled':'')+'>Analyse fortsetzen ('+pending.length+')</button><button class="btn" data-action="cc-pause" '+(!cmChessComAnalysisRunning?'disabled':'')+'>Pause</button><span id="cmChessComStatus" class="cc-status">'+safe(statusText)+'</span></div>'+
+    '<div class="cc-stats"><div class="cc-stat"><b>'+stats.gamesAnalyzed+'</b><span>analysierte Partien</span></div><div class="cc-stat"><b>'+stats.movesAnalyzed+'</b><span>eigene Züge geprüft</span></div><div class="cc-stat"><b>'+stats.mistakes+'</b><span>Fehler</span></div><div class="cc-stat"><b>'+stats.blunders+'</b><span>grobe Fehler</span></div></div>'+
+    '<div class="cc-columns"><section class="card"><div class="section-title">Dein Trainingsschwerpunkt</div><div class="cc-recommend"><div class="cc-recommend-icon">✦</div><div><h3>'+safe(rec.title)+'</h3><p>'+safe(rec.text)+'</p><button class="btn small primary" data-page="'+rec.action+'">'+safe(rec.button)+'</button></div></div><div class="section-head"><div><div class="section-title">Wo gehen am meisten Punkte verloren?</div><div class="section-desc">Durchschnittlicher Bewertungsverlust pro eigenem Zug; kleiner ist besser.</div></div></div>'+phaseRows+'<div class="cc-footnote">Jeder abgeschlossene eigene Zug wird mit einer kompakten Stockfish-Suchtiefe verglichen. Die Bewertung ist eine Näherung und keine offizielle Chess.com-Auswertung.</div></section>'+
+    '<section class="card"><div class="section-title">Zuletzt erkannte Fehler</div><div class="section-desc">Die größten gespeicherten Bewertungsverluste, einschließlich des berechneten Kandidatenzugs.</div>'+(errorRows||'<div class="cc-empty">Noch keine Fehler erkannt. Starte die Synchronisierung, damit deine Partien geprüft werden.</div>')+'</section></div>'+
+    '<section class="card" style="margin-top:14px"><div class="section-title">Letzte analysierte Partien</div><div class="section-desc">Durchschnittlicher Verlust: '+avg+' Bauern pro geprüftem eigenem Zug.</div>'+(gameRows||'<div class="cc-empty">Noch keine Partien analysiert.</div>')+'</section>'+
+    '<div class="cc-footer-note">Zuletzt geprüft: '+safe(last)+'. Wartend: '+pending.length+' Partie(n). Gespeichert werden die Zwischenstände nach abgeschlossenen Zügen. Bei geschlossenem Browser pausiert die Rechnung; beim nächsten Öffnen wird fortgesetzt. Chess.com aktualisiert seine öffentlichen Archive nicht zwingend sofort.</div>';
+}function cmOpenChessComSettings(){
   cmOpen();
   const input=document.getElementById("cmChessComUsername");
   if(input)input.value=settings.chessComUsername||"";
@@ -1126,7 +1276,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.2.4";
+const CHESS_MASTERY_RELEASE = "4.3.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
