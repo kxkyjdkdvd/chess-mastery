@@ -19,13 +19,15 @@ if (!release) throw new Error("App release constant is missing.");
 if (!htmlSource.includes("./stockfish-worker.js?v=" + release + "#")) throw new Error("App worker URL is not versioned or has no WASM URL fragment.");
 if (!swSource.includes("chess-mastery-shell-" + release)) throw new Error("Service-worker cache release does not match the app.");
 if (manifest.name !== "CHESS MASTERY") throw new Error("PWA manifest is invalid.");
-if (!/^\\s*<svg[\\s>]/.test(iconSource) || !/<\\/svg>\\s*$/.test(iconSource)) throw new Error("App icon is not a complete SVG document.");
+if (!iconSource.trimStart().startsWith("<svg") || !iconSource.trimEnd().endsWith("</svg>")) throw new Error("App icon is not a complete SVG document.");
 if (!schemaSource.includes("enable row level security") || !schemaSource.includes("auth.uid()")) throw new Error("Supabase RLS safeguards are missing.");
 new Script(workerSource, { filename: "stockfish-worker.js" });
 new Script(swSource, { filename: "sw.js" });
-for (const match of htmlSource.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
-  new Script(match[1], { filename: "index.html inline script" });
-}
+const scriptTagStart = htmlSource.indexOf("<script");
+const scriptTagEnd = htmlSource.indexOf(">", scriptTagStart);
+const scriptEnd = htmlSource.indexOf("</script>", scriptTagEnd);
+if (scriptTagStart < 0 || scriptTagEnd < 0 || scriptEnd < 0) throw new Error("The app's inline JavaScript block is missing or incomplete.");
+new Script(htmlSource.slice(scriptTagEnd + 1, scriptEnd), { filename: "index.html inline script" });
 console.log("Static file checks passed for app HTML/JS, Stockfish worker, service worker, manifest, icon, and Supabase RLS.");
 const port = 4173;
 const mimeTypes = {
