@@ -18,7 +18,7 @@ const release = htmlSource.match(/const CHESS_MASTERY_RELEASE = ["']([^"']+)["']
 if (!release) throw new Error("App release constant is missing.");
 if (!htmlSource.includes("./stockfish-worker.js?v=" + release + "#")) throw new Error("App worker URL is not versioned or has no WASM URL fragment.");
 if (!workerSource.includes("stockfish-19-lite-single.js")) throw new Error("The Stockfish single-threaded engine script is not configured.");
-if (!workerSource.includes("stockfish-19.0.2")) throw new Error("The Stockfish package version is not pinned.");
+if (!workerSource.includes("stockfish@19.0.2")) throw new Error("The Stockfish package version is not pinned.");
 if (!swSource.includes("chess-mastery-shell-" + release)) throw new Error("Service-worker cache release does not match the app.");
 if (manifest.name !== "CHESS MASTERY") throw new Error("PWA manifest is invalid.");
 if (!iconSource.trimStart().startsWith("<svg") || !iconSource.trimEnd().endsWith("</svg>")) throw new Error("App icon is not a complete SVG document.");
