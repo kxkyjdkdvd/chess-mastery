@@ -630,7 +630,7 @@ function exportData(){const blob=new Blob([JSON.stringify({app:'CHESS MASTERY',v
 function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfortschritt wirklich zurücksetzen?'))return;data={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS))};for(const card of V4_TACTIC_CARDS)data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};saveData();renderProgress();toast('Lernfortschritt zurückgesetzt.');}
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.4.1';
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.4.2';
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 function engineLog(text){const el=document.getElementById('engineStatus');if(el)el.textContent=text;}
@@ -663,7 +663,7 @@ function retryEngine(){
  if(ensureEngine())engineLog('Stockfish wird erneut geladen …');
 }
 function engineMessage(line){
- if(line==='info string Stockfish-Skript geladen; UCI-Initialisierung läuft'){if(engineWorker)engineWorker.postMessage('uci');engineLog('Stockfish startet …');return;}
+ if(line==='sf-ready'){clearTimeout(engineInitTimer);engineInitTimer=null;if(engineWorker)engineWorker.postMessage('uci');engineLog('Stockfish bereit; UCI wird gestartet …');return;}
  if(line.startsWith('error ')){engineFail(line.replace(/^error\s*/,''));cmChessComAnalysisRunning=false;return;}
  if(line==='uciok'){clearTimeout(engineInitTimer);engineInitTimer=setTimeout(()=>{if(engineWorker&&!engineReady)engineFail('Stockfish hat nach uciok nicht mit readyok geantwortet.');},15000);engineWorker.postMessage('setoption name Threads value 1');engineWorker.postMessage('setoption name Hash value 64');engineWorker.postMessage('setoption name MultiPV value 3');engineWorker.postMessage('isready');return;}
  if(line==='readyok'){clearTimeout(engineInitTimer);engineInitTimer=null;engineReady=true;engineFailure='';const retry=document.getElementById('engineRetry');if(retry)retry.hidden=true;engineLog('Stockfish ist bereit.');if(engineTask)sendEngineTask();return;}
@@ -1352,7 +1352,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.4.1";
+const CHESS_MASTERY_RELEASE = "4.4.2";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
