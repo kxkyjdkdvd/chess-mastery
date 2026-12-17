@@ -652,6 +652,7 @@ function ensureEngine(){
   worker.onmessage=e=>{if(engineWorker===worker)engineMessage(String(e.data||''));};
   worker.onerror=e=>{if(engineWorker===worker)engineFail(e&&e.message?'Worker-Fehler: '+e.message:'Worker oder WASM-Datei konnte nicht geladen werden.');};
   worker.onmessageerror=()=>{if(engineWorker===worker)engineFail('Die Engine-Antwort konnte nicht gelesen werden.');};
+  worker.postMessage('uci');
   engineLog('Stockfish und WASM werden geladen …');
   engineInitTimer=setTimeout(()=>{if(engineWorker===worker&&!engineReady)engineFail('Keine vollständige UCI-Startantwort innerhalb von 30 Sekunden erhalten.');},30000);
   return true;
