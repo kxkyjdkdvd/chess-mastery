@@ -70,7 +70,7 @@ try {
       messages.push(line);
 
       if (line.startsWith("error ")) {
-        finish(new Error(line + " | Phase: " + phase));
+        finish(new Error(line + " | Phase: " + phase + " | Last messages: " + messages.slice(-20).join(" || ")));
         return;
       }
 
