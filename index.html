@@ -358,29 +358,34 @@ const OPENING_LIBRARY=[
 const PIECE_SET_INFO={classic:{name:'Klassisch',desc:'Traditionelle Schachfiguren'},modern:{name:'Modern',desc:'Figuren auf kontrastierenden Plättchen'},wood:{name:'Holz',desc:'Warme, geschnitzte Optik'},minimal:{name:'Minimal',desc:'Klare Buchstaben in runden Formen'}};
 const BOARD_THEME_INFO={green:{name:'Turniergrün',desc:'Klassischer Schachbrett-Look'},blue:{name:'Kühles Blau',desc:'Blaugraue Felder'},walnut:{name:'Walnuss',desc:'Warme Holzfarben'},slate:{name:'Schiefer',desc:'Zurückhaltende Grautöne'}};
 const SETTINGS_STORE='chess-mastery-settings-v2';
-function loadSettings(){try{return{pieceSet:'classic',boardTheme:'green',coordinates:true,...JSON.parse(localStorage.getItem(SETTINGS_STORE)||'{}')};}catch(e){return{pieceSet:'classic',boardTheme:'green',coordinates:true};}}
+let cmSettingsStorageKey=SETTINGS_STORE;
+function loadSettings(storageKey=SETTINGS_STORE){try{return{pieceSet:'classic',boardTheme:'green',coordinates:true,chessComUsername:'',...JSON.parse(localStorage.getItem(storageKey)||'{}')};}catch(e){return{pieceSet:'classic',boardTheme:'green',coordinates:true,chessComUsername:''};}}
 let settings=loadSettings();
-function saveSettings(){try{localStorage.setItem(SETTINGS_STORE,JSON.stringify(settings));cmQueueCloudSave();}catch(e){toast('Einstellungen konnten nicht lokal gespeichert werden.');}}
+function saveSettings(){try{localStorage.setItem(cmSettingsStorageKey,JSON.stringify(settings));cmQueueCloudSave();}catch(e){toast('Einstellungen konnten nicht lokal gespeichert werden.');}}
 function applyAppearance(){document.documentElement.dataset.boardTheme=settings.boardTheme;}
 function renderPiece(p){if(settings.pieceSet==='minimal'){const letters={K:'K',Q:'D',R:'T',B:'L',N:'S',P:'B',k:'K',q:'D',r:'T',b:'L',n:'S',p:'B'};return `<span class="piece ${side(p)===1?'white':'black'} set-minimal">${letters[p]}</span>`;}return `<span class="piece ${side(p)===1?'white':'black'} set-${settings.pieceSet}">${glyph[p]}</span>`;}
 function validateOpeningLibrary(){let count=0;for(const opening of OPENING_LIBRARY){for(const variation of opening.variations){let s=parseFen(opening.fen);for(let i=0;i<variation.moves.length;i++){const move=variation.moves[i][0];const m=legal(s).find(x=>uci(x)===move);if(!m)throw new Error('Ungültige Eröffnungsvariante '+opening.id+'/'+variation.id+' bei Halbzug '+(i+1)+': '+move+' aus '+fen(s));s=apply(s,m);}count++;}}return count;}
 
 function dueReview(){return REVIEW.filter(x=>{const r=data.review[x.id];if(r)return r.due<=Date.now();return !!data.done[REVIEW_LESSON[x.id]];});}
 const STORE='chess-mastery-v1';
-function loadData(){try{const d=JSON.parse(localStorage.getItem(STORE))||{};return{done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},...d,v2Done:d.v2Done||{}};}catch(e){return{done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{}};}}
+let cmDataStorageKey=STORE;
+function loadData(storageKey=STORE){try{const d=JSON.parse(localStorage.getItem(storageKey))||{};return{done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},...d,v2Done:d.v2Done||{}};}catch(e){return{done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{}};}}
 let data=loadData();
 // V4 data migration: preserve every V1–V3 learning record and add only missing fields.
-const V4_DEFAULTS={puzzles:{solved:0,errors:0,attempts:0,hints:0,currentStreak:0,bestStreak:0,history:[],themeStats:{}},reviews:{},lastSession:null,sessionCount:0};
+const V4_DEFAULTS={puzzles:{solved:0,errors:0,attempts:0,hints:0,currentStreak:0,bestStreak:0,history:[],themeStats:{}},reviews:{},lastSession:null,sessionCount:0,chessCom:{username:'',archives:[],archiveCursor:null,initialScanComplete:false,processedIds:[],pendingGames:[],games:[],stats:{gamesAnalyzed:0,movesAnalyzed:0,inaccuracies:0,mistakes:0,blunders:0,phases:{opening:{moves:0,loss:0},middlegame:{moves:0,loss:0},endgame:{moves:0,loss:0}}},lastSyncAt:null,lastError:null}};
 if(!data.v4||typeof data.v4!=='object')data.v4={};
 for(const [k,v] of Object.entries(V4_DEFAULTS)){if(data.v4[k]===undefined)data.v4[k]=Array.isArray(v)?[]:(v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v);}
 if(!data.v4.puzzles||typeof data.v4.puzzles!=='object')data.v4.puzzles=JSON.parse(JSON.stringify(V4_DEFAULTS.puzzles));
 for(const [k,v] of Object.entries(V4_DEFAULTS.puzzles)){if(data.v4.puzzles[k]===undefined)data.v4.puzzles[k]=Array.isArray(v)?[]:(v&&typeof v==='object'?{}:v);}
 if(!data.v4.reviews||typeof data.v4.reviews!=='object')data.v4.reviews={};
+data.v4.chessCom={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom)),...(data.v4.chessCom||{})};
+data.v4.chessCom.stats={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats)),...(data.v4.chessCom?.stats||{})};
+data.v4.chessCom.stats.phases={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats.phases)),...(data.v4.chessCom?.stats?.phases||{})};
 if(!data.review||typeof data.review!=='object')data.review={};
 for(const card of V4_TACTIC_CARDS){if(!data.review[card.id])data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};}
 
 
-function saveData(){try{localStorage.setItem(STORE,JSON.stringify(data));cmQueueCloudSave();}catch(e){toast('Lokales Speichern ist in diesem Browser eingeschränkt.');}}
+function saveData(){try{localStorage.setItem(cmDataStorageKey,JSON.stringify(data));cmQueueCloudSave();}catch(e){toast('Lokales Speichern ist in diesem Browser eingeschränkt.');}}
 let currentPage='home',activeLesson=null,game=null,lessonPly=0,guided=true,selected=-1,lastMove=null,history=[],pendingPromotion=null,quizIndex=0,quizChoice=null,quizRevealed=false,activeFilter='Alle';
 let activeOpeningV2=null,activeVariationV2=null,v2PlayerSide=1,v2Ply=0,v2Guided=true,v2History=[];
 const main=document.getElementById('mainContent');
