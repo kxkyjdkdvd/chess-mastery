@@ -1,19 +1,18 @@
-/* CHESS MASTERY PWA Service Worker – Release 4.2.3.
-   Neue App-Shell wird beim Installieren vorgeladen.
-   Absichtlich KEIN skipWaiting(): die neue Version aktiviert sich erst,
-   wenn alle Fenster mit der alten Version geschlossen wurden.
-   App-Daten (localStorage / IndexedDB) werden niemals angefasst. */
+/* CHESS MASTERY PWA Service Worker – Release 4.2.4.
+   Neue App-Shell wird vorgeladen und danach sofort aktiviert.
+   Navigationen laden online zuerst die aktuelle Seite; offline gilt der Cache.
+   Trainingsdaten in localStorage / IndexedDB werden niemals angefasst. */
 "use strict";
 
-const CACHE_NAME = "chess-mastery-shell-4.2.3";
+const CACHE_NAME = "chess-mastery-shell-4.2.4";
 const APP_CACHE_PREFIX = "chess-mastery-shell-";
 const LEGACY_APP_CACHES = new Set(["chess-mastery-v2"]);
 
 const APP_SHELL = [
-  "./?v=4.2.3",
-  "./index.html?v=4.2.3",
-  "./manifest.webmanifest?v=4.2.3",
-  "./icon.svg?v=4.2.3"
+  "./?v=4.2.4",
+  "./index.html?v=4.2.4",
+  "./manifest.webmanifest?v=4.2.4",
+  "./icon.svg?v=4.2.4"
 ];
 
 self.addEventListener("message", (event) => {
@@ -60,10 +59,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  const rootUrl = new URL("./?v=4.2.3", scopeUrl);
-  const indexUrl = new URL("./index.html?v=4.2.3", scopeUrl);
-  const manifestUrl = new URL("./manifest.webmanifest?v=4.2.3", scopeUrl);
-  const iconUrl = new URL("./icon.svg?v=4.2.3", scopeUrl);
+  const rootUrl = new URL("./?v=4.2.4", scopeUrl);
+  const indexUrl = new URL("./index.html?v=4.2.4", scopeUrl);
+  const manifestUrl = new URL("./manifest.webmanifest?v=4.2.4", scopeUrl);
+  const iconUrl = new URL("./icon.svg?v=4.2.4", scopeUrl);
   const shellPaths = new Set([
     rootUrl.pathname,
     indexUrl.pathname,
@@ -74,16 +73,28 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached =
-        await cache.match(request, { ignoreSearch: true }) ||
-        await cache.match(indexUrl.href, { ignoreSearch: true }) ||
-        await cache.match(rootUrl.href, { ignoreSearch: true });
-
-      if (cached) return cached;
-
-      const response = await fetch(request);
-      if (response.ok) await cache.put(request, response.clone());
-      return response;
+      try {
+        const response = await fetch(request, { cache: "no-store" });
+        if (response.ok) {
+          await Promise.all([
+            cache.put(rootUrl.href, response.clone()),
+            cache.put(indexUrl.href, response.clone())
+          ]);
+          return response;
+        }
+        const fallback =
+          await cache.match(request, { ignoreSearch: true }) ||
+          await cache.match(indexUrl.href, { ignoreSearch: true }) ||
+          await cache.match(rootUrl.href, { ignoreSearch: true });
+        return fallback || response;
+      } catch (error) {
+        const fallback =
+          await cache.match(request, { ignoreSearch: true }) ||
+          await cache.match(indexUrl.href, { ignoreSearch: true }) ||
+          await cache.match(rootUrl.href, { ignoreSearch: true });
+        if (fallback) return fallback;
+        throw error;
+      }
     })());
     return;
   }
