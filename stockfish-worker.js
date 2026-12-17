@@ -1,4 +1,4 @@
-/* CHESS MASTERY Stockfish browser worker – release 4.5.4.
+/* CHESS MASTERY Stockfish browser worker – release 4.5.5.
    Stockfish.js uses the worker URL fragment to find its matching WASM file.
    The app supplies that URL in the fragment; the engine's own worker glue then
    loads and initializes the official UCI engine. No second, relative WASM fetch.
