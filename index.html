@@ -630,7 +630,7 @@ function exportData(){const blob=new Blob([JSON.stringify({app:'CHESS MASTERY',v
 function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfortschritt wirklich zurücksetzen?'))return;data={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS))};for(const card of V4_TACTIC_CARDS)data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};saveData();renderProgress();toast('Lernfortschritt zurückgesetzt.');}
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.4.0';
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.4.1';
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 function engineLog(text){const el=document.getElementById('engineStatus');if(el)el.textContent=text;}
@@ -1352,7 +1352,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.4.0";
+const CHESS_MASTERY_RELEASE = "4.4.1";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
