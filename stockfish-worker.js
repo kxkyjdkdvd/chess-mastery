@@ -1,6 +1,6 @@
-/* CHESS MASTERY Stockfish browser worker.
-   Thin same-origin wrapper around the upstream Stockfish.js worker build.
-   The engine script loads its matching WASM file through Module.locateFile.
+/* CHESS MASTERY Stockfish browser worker – release 4.5.0.
+   The upstream Stockfish.js browser build is loaded in this same-origin worker.
+   Its matching WASM is downloaded first and supplied to Emscripten.
 */
 "use strict";
 
@@ -8,44 +8,59 @@ const STOCKFISH_BASES = [
   "https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/",
   "https://unpkg.com/stockfish@19.0.2/bin/"
 ];
+const ENGINE_FILE = "stockfish-19-lite-single.js";
+const WASM_FILE = "stockfish-19-lite-single.wasm";
 
-let selectedBase = STOCKFISH_BASES[0];
-let initialized = false;
-
-function setupModule(base) {
-  selectedBase = base;
-  // Emscripten reads the global Module object before loading its WASM file.
-  self.Module = {
-    locateFile(path) {
-      return selectedBase + String(path).split("/").pop();
-    },
-    onRuntimeInitialized() {
-      initialized = true;
-      self.postMessage("sf-ready");
-    },
-    onAbort(reason) {
-      self.postMessage("error Stockfish WASM-Initialisierung fehlgeschlagen: " + String(reason || "unbekannter Fehler"));
-    }
-  };
+function sendStatus(message) {
+  self.postMessage("status " + message);
 }
 
 self.addEventListener("error", event => {
   self.postMessage("error Stockfish-Workerfehler: " + String(event.message || "unbekannter Fehler"));
 });
 
-function loadEngine() {
+self.addEventListener("unhandledrejection", event => {
+  const reason = event && event.reason;
+  self.postMessage("error Stockfish-Ladefehler: " + String(reason && reason.message || reason || "unbekannter Fehler"));
+});
+
+async function loadEngine() {
   const failures = [];
-  for (const base of STOCKFISH_BASES) {
+  for (let index = 0; index < STOCKFISH_BASES.length; index++) {
+    const base = STOCKFISH_BASES[index];
+    const host = new URL(base).hostname;
     try {
-      setupModule(base);
-      importScripts(base + "stockfish-19-lite-single.js");
-      self.postMessage("info string Stockfish-Skript geladen; WASM wird initialisiert");
+      sendStatus("Prüfe Anbieter " + (index + 1) + "/" + STOCKFISH_BASES.length + ": " + host);
+      const response = await fetch(base + WASM_FILE, { mode: "cors", cache: "default" });
+      if (!response.ok) {
+        throw new Error("WASM HTTP " + response.status);
+      }
+      const wasmBinary = await response.arrayBuffer();
+      if (wasmBinary.byteLength < 1000000) {
+        throw new Error("WASM-Datei unvollständig (" + wasmBinary.byteLength + " Bytes)");
+      }
+      self.Module = {
+        wasmBinary: wasmBinary,
+        locateFile: function(path) {
+          return base + String(path).split("/").pop();
+        },
+        onAbort: function(reason) {
+          self.postMessage("error Stockfish-WASM abgebrochen: " + String(reason || "unbekannter Grund"));
+        }
+      };
+      sendStatus("WASM geladen (" + Math.round(wasmBinary.byteLength / 1024) + " KB). Lade Engine-Skript …");
+      importScripts(base + ENGINE_FILE);
+      self.postMessage("sf-loaded");
       return;
     } catch (error) {
-      failures.push(new URL(base).hostname + ": " + String(error && error.message || error));
+      const message = String(error && error.message || error);
+      failures.push(host + ": " + message);
+      sendStatus(host + " nicht verfügbar; versuche den Ersatzanbieter …");
     }
   }
-  self.postMessage("error Stockfish-Skript konnte von keinem CDN geladen werden. " + failures.join(" | "));
+  self.postMessage("error Stockfish konnte von keinem Anbieter geladen werden. " + failures.join(" | "));
 }
 
-loadEngine();
+loadEngine().catch(error => {
+  self.postMessage("error Unerwarteter Startfehler: " + String(error && error.message || error));
+});
