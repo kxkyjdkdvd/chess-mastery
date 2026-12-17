@@ -17,6 +17,8 @@ const manifest = JSON.parse(manifestSource);
 const release = htmlSource.match(/const CHESS_MASTERY_RELEASE = ["']([^"']+)["']/)?.[1];
 if (!release) throw new Error("App release constant is missing.");
 if (!htmlSource.includes("./stockfish-worker.js?v=" + release + "#")) throw new Error("App worker URL is not versioned or has no WASM URL fragment.");
+if (!workerSource.includes("stockfish-19-lite-single.js")) throw new Error("The Stockfish single-threaded engine script is not configured.");
+if (!workerSource.includes("stockfish-19.0.2")) throw new Error("The Stockfish package version is not pinned.");
 if (!swSource.includes("chess-mastery-shell-" + release)) throw new Error("Service-worker cache release does not match the app.");
 if (manifest.name !== "CHESS MASTERY") throw new Error("PWA manifest is invalid.");
 if (!iconSource.trimStart().startsWith("<svg") || !iconSource.trimEnd().endsWith("</svg>")) throw new Error("App icon is not a complete SVG document.");
@@ -89,7 +91,7 @@ try {
   }
 
   const result = await page.evaluate(() => new Promise((resolveResult, rejectResult) => {
-    const worker = new Worker("./stockfish-worker.js?v=4.5.4#" + encodeURIComponent("https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"));
+    const worker = new Worker("./stockfish-worker.js?v=" + release + "#" + encodeURIComponent("https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm"));
     const messages = [];
     let phase = "loading";
     let finished = false;
@@ -162,6 +164,27 @@ try {
 
   console.log("Stockfish browser smoke test passed:");
   console.log(JSON.stringify(result, null, 2));
+
+  // Exercise the real app integration, not only the standalone worker.
+  await page.locator('[data-page="analysis"]').first().click();
+  await page.locator('[data-action="analysis-run"]').click();
+  await page.waitForFunction(() => {
+    const status = document.getElementById("analysisStatus")?.textContent || "";
+    const evaluation = document.getElementById("analysisEval")?.textContent || "—";
+    return status === "Analyse abgeschlossen." && evaluation !== "—";
+  }, { timeout: 90000 });
+  console.log("App analysis integration passed: visible evaluation and completed status.");
+
+  await page.locator('[data-page="engine"]').first().click();
+  await page.locator('#engineColor').selectOption("1");
+  await page.locator('[data-action="engine-start"]').click();
+  await page.locator('[data-square="52"]').click(); // e2
+  await page.locator('[data-square="36"]').click(); // e4
+  await page.waitForFunction(() =>
+    (document.getElementById("engineStatus")?.textContent || "") === "Du bist am Zug.",
+    { timeout: 90000 }
+  );
+  console.log("App engine sparring integration passed: Stockfish replied to e2-e4.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
