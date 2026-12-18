@@ -219,7 +219,7 @@ body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),r
 <div class="app">
   <header class="topbar">
     <div class="brand"><div class="brandmark">♞</div><span>CHESS MASTERY</span></div>
-    <div class="top-right"><span class="status-pill">PERSONAL TRAINING V4 · <span id="cmVersionLabel">4.5.3</span></span><button class="cm-auth-btn" id="cmAccountButton" type="button">Anmelden</button><button class="settings-top-btn" data-page="settings" aria-label="Einstellungen">⚙ <span>Einstellungen</span></button><div class="avatar">♙</div></div>
+    <div class="top-right"><span class="status-pill">PERSONAL TRAINING V4 · <span id="cmVersionLabel">4.6.1</span></span><button class="cm-auth-btn" id="cmAccountButton" type="button">Anmelden</button><button class="settings-top-btn" data-page="settings" aria-label="Einstellungen">⚙ <span>Einstellungen</span></button><div class="avatar">♙</div></div>
   </header>
   <div class="layout">
     <aside class="sidebar" aria-label="Hauptnavigation">
@@ -664,7 +664,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.6.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.6.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 let engineStatusMessage='Wähle deine Farbe und starte eine Partie.';
@@ -874,9 +874,9 @@ const V4_THEME_REVIEW_CARD={fork:'v4-fork',doubleAttack:'v4-fork',pin:'v4-pin',s
 function v4RecordError(){const st=data.v4.puzzles;st.attempts=(st.attempts||0)+1;st.errors=(st.errors||0)+1;selected=-1;pendingPromotion=null;st.currentStreak=0;const themes=v4Puzzle.themes||[v4Puzzle.motif||'Taktik'];for(const theme of themes){const x=st.themeStats[theme]||{attempts:0,errors:0,solved:0};x.attempts++;x.errors++;st.themeStats[theme]=x;data.v4.reviews[theme]={due:Date.now()+86400000,errors:(data.v4.reviews[theme]?.errors||0)+1};const cardId=V4_THEME_REVIEW_CARD[theme];if(cardId&&data.review[cardId])data.review[cardId]={stage:0,due:Date.now()+10*60*1000,last:Date.now(),lastResult:'again'};}}
 function v4RecordSolved(){const st=data.v4.puzzles;st.solved=(st.solved||0)+1;st.attempts=(st.attempts||0)+1;st.currentStreak=(st.currentStreak||0)+1;st.bestStreak=Math.max(st.bestStreak||0,st.currentStreak);const themes=v4Puzzle.themes||[v4Puzzle.motif||'Taktik'];for(const theme of themes){const x=st.themeStats[theme]||{attempts:0,errors:0,solved:0};x.solved++;x.attempts++;st.themeStats[theme]=x;const old=data.v4.reviews[theme]||{stage:0};const nextStage=Math.min(5,(old.stage||0)+1);data.v4.reviews[theme]={stage:nextStage,due:Date.now()+(nextStage===1?86400000:nextStage<=3?3:7)*86400000,errors:old.errors||0};const cardId=V4_THEME_REVIEW_CARD[theme];if(cardId&&data.review[cardId])data.review[cardId]={stage:nextStage,due:Date.now()+(nextStage===1?86400000:nextStage<=3?3:7)*86400000,last:Date.now(),lastResult:'good'};}const seconds=Math.max(1,Math.round((Date.now()-v4Puzzle.startedAt)/1000));st.history.unshift({id:v4Puzzle.id,title:v4Puzzle.title,source:v4Puzzle.source,solvedAt:Date.now(),seconds,attempts:v4Puzzle.attempts,hints:v4Puzzle.hints,themes:themes.slice()});st.history=st.history.slice(0,60);data.v4.lastSession=Date.now();}
 function v4AttemptPuzzleMove(m){if(!v4Puzzle||v4Puzzle.status!=='active')return;pendingPromotion=null;const move=uci(m),expected=v4Puzzle.solution[v4Puzzle.step];if(move!==expected){v4Puzzle.attempts++;v4RecordError();v4PuzzleMessage='Noch nicht. Dieser Zug löst die Aufgabe nicht. Nimm dir einen Moment und prüfe alle Schachs, Schlagzüge und Drohungen.';v4PuzzleMessageKind='error';v4Save();renderTactics();return;}
- const label=san(game,m);game=apply(game,m);lastMove=[m[0],m[1]];v4Puzzle.history.push({san:label,uci:move,side:-game.t});v4Puzzle.step++;v4PuzzleMessage='Richtig. Prüfe jetzt die Stellung nach der gegnerischen besten Antwort.';v4PuzzleMessageKind='success';
+ const label=san(game,m);game=apply(game,m);lastMove=[m[0],m[1]];boardMoveRevision++;v4Puzzle.history.push({san:label,uci:move,side:-game.t});v4Puzzle.step++;v4PuzzleMessage='Richtig. Prüfe jetzt die Stellung nach der gegnerischen besten Antwort.';v4PuzzleMessageKind='success';
  // Lichess solution lines alternate: user's move, forced opponent reply, user's next move.
- if(v4Puzzle.step<v4Puzzle.solution.length){const replyUci=v4Puzzle.solution[v4Puzzle.step],reply=legal(game).find(x=>uci(x)===replyUci);if(!reply){v4PuzzleMessage='Die Antwortlinie konnte nicht fortgesetzt werden. Starte das Puzzle neu.';v4PuzzleMessageKind='error';v4Puzzle.status='error';v4Save();renderTactics();return;}const replyLabel=san(game,reply);game=apply(game,reply);lastMove=[reply[0],reply[1]];v4Puzzle.history.push({san:replyLabel,uci:replyUci,side:-game.t});v4Puzzle.step++;}
+ if(v4Puzzle.step<v4Puzzle.solution.length){const replyUci=v4Puzzle.solution[v4Puzzle.step],reply=legal(game).find(x=>uci(x)===replyUci);if(!reply){v4PuzzleMessage='Die Antwortlinie konnte nicht fortgesetzt werden. Starte das Puzzle neu.';v4PuzzleMessageKind='error';v4Puzzle.status='error';v4Save();renderTactics();return;}const replyLabel=san(game,reply);game=apply(game,reply);lastMove=[reply[0],reply[1]];boardMoveRevision++;v4Puzzle.history.push({san:replyLabel,uci:replyUci,side:-game.t});v4Puzzle.step++;}
  if(v4Puzzle.step>=v4Puzzle.solution.length){v4Puzzle.status='solved';v4PuzzleMessage='Aufgabe gelöst! '+(v4Puzzle.explanation||'');v4PuzzleMessageKind='success';v4RecordSolved();}else if(v4Puzzle.playerSide===1){v4PuzzleMessage='Guter Zug. Schwarz hat geantwortet. Finde jetzt die Fortsetzung.';v4PuzzleMessageKind='success';}else{v4PuzzleMessage='Guter Zug. Weiß hat geantwortet. Finde jetzt die Fortsetzung.';v4PuzzleMessageKind='success';}
  v4Save();selected=-1;renderTactics();}
 function v4PuzzleBoardClick(i){if(!game||!v4Puzzle||v4Puzzle.status!=='active'||pendingPromotion)return;const moves=legal(game);if(selected>=0){const choices=moves.filter(m=>m[0]===selected&&m[1]===i);if(choices.length>1){pendingPromotion=choices;renderPromotion();return;}if(choices.length===1){v4AttemptPuzzleMove(choices[0]);return;}}if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderTactics();}else{selected=-1;renderTactics();}}
@@ -1500,7 +1500,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.6.0";
+const CHESS_MASTERY_RELEASE = "4.6.1";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
