@@ -10,7 +10,11 @@ Die App wird über GitHub Pages veröffentlicht. Öffne sie über HTTPS und nich
 
 ## V5 Master Path
 
-Der Master Path erstellt einen täglichen 25-Minuten-Trainingsplan aus persönlichen Fehlerstellungen, Taktiktraining, Denk-Coach-Sparring und Partieanalyse. Alle neuen Statistiken und Tagesziele werden additiv unter `data.v5` gespeichert; frühere Lernstände bleiben erhalten.
+Der Master Path erstellt einen täglichen 25-Minuten-Trainingsplan aus persönlichen Fehlerstellungen, Taktiktraining, Denk-Coach-Sparring und Partieanalyse. Zusätzlich führt ein Vier-Wochen-Zyklus durch Figurensicherheit, Taktik und Berechnung, Eröffnungs-/Mittelspielpläne sowie Endspiele und Partiereviews. Nach sechs ausreichend analysierten Partien wird ein Vergleich der jüngsten drei mit den vorherigen drei Partien angezeigt; dies ist eine Stockfish-Schätzung und ausdrücklich keine Elo-Angabe. Alle neuen Statistiken und Tagesziele werden additiv unter `data.v5` gespeichert; frühere Lernstände bleiben erhalten.
+
+
+
+Die Trainingsstruktur ist an überprüfbarer Forschung orientiert: Eine Längsschnittanalyse von 44.213 Chess.com-Spielern (2026) fand einen Zusammenhang zwischen Reviews/Lektionen/Puzzles und höherer Lern-Effizienz als reinem Spielen; eine Meta-Analyse aus 53 Klassenraumstudien (2026) untersuchte Abruftraining, verteilte Wiederholung und Interleaving; eine Schachstudie (2023) untersuchte ganzheitliche Stellungsbewertung bei 63 Spielern. Die App weist die Originalstudien im Master Path aus und macht klar, dass diese Ergebnisse keinen bestimmten Elo-Zuwachs versprechen.
 
 Im Engine-Sparring kann der Denk-Coach vor jedem eigenen Zug vier Prüfungen verlangen: gegnerische Drohung, forcing candidates, stärkste Antwort und Figuren-Sicherheit. Diese Routine lässt sich im Engine-Bereich umschalten.
 
