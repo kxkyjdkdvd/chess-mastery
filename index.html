@@ -850,8 +850,45 @@ function startEngineGame(reset=false){
  if(game.t!==enginePlayerSide)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));
 }
 function enginePushMove(m,who){const before=cloneGame(game);const label=san(game,m),beforeFen=fen(game);game=apply(game,m);lastMove=[m[0],m[1]];boardMoveRevision++;engineGameHistory.push({before,who});engineGameMoves.push({san:label,uci:uci(m),who,beforeFen});data.moves=(data.moves||0)+1;saveData();}
-function engineBoardClick(i){if(enginePuzzleMode){if(!game||status(game).done||pendingPromotion)return;const ms=legal(game);if(selected>=0){const opts=ms.filter(m=>m[0]===selected&&m[1]===i);if(opts.length){const chosen=opts.find(m=>uci(m)==='h5f7');if(chosen){enginePushMove(chosen,'player');enginePuzzleMode=false;renderEngine();engineLog('Richtig: Dame nimmt auf f7 matt. Das Motiv ist das unterstützte Mattbild auf f7.');return;}engineLog('Noch nicht. Prüfe Schachs, Schlagzüge und die Deckung des Königs.');selected=-1;renderEngine();return;}}if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderEngine();}return;}if(!game||engineBusy||status(game).done||game.t!==enginePlayerSide||pendingPromotion)return;const ms=legal(game);if(selected>=0){const opts=ms.filter(m=>m[0]===selected&&m[1]===i);if(opts.length>1){pendingPromotion=opts;renderPromotion();return;}if(opts.length===1){enginePushMove(opts[0],'player');selected=-1;renderEngine();if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));else engineLog(status(game).text);return;}}if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderEngine();}}
-function engineUndo(){if(!engineGameHistory.length||engineBusy)return;let n=0;do{const x=engineGameHistory.pop();game=cloneGame(x.before);engineGameMoves.pop();n++;}while(engineGameHistory.length&&game.t!==enginePlayerSide&&n<2);selected=-1;lastMove=null;renderEngine();engineLog('Letzten Zug zurückgenommen.');}
+function engineBoardClick(i){
+ if(engineReplayIndex!==null){toast('Du schaust einen früheren Zug an. Gehe mit → zur aktuellen Stellung, um weiterzuspielen.');return;}
+ if(enginePuzzleMode){
+  if(!game||pendingPromotion)return;
+  const ms=legal(game);
+  if(selected>=0){
+   const opts=ms.filter(m=>m[0]===selected&&m[1]===i);
+   if(opts.length){
+    const chosen=opts.find(m=>uci(m)==='h5f7');
+    if(chosen){enginePushMove(chosen,'player');enginePuzzleMode=false;renderEngine();engineLog('Richtig: Dame nimmt auf f7 matt. Das Motiv ist das unterstützte Mattbild auf f7.');return;}
+    engineLog('Noch nicht. Prüfe Schachs, Schlagzüge und die Deckung des Königs.');selected=-1;renderEngine();return;
+   }
+   if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderEngine();return;}
+   selected=-1;renderEngine();return;
+  }
+  if(side(game.b[i])===game.t){selected=i;renderEngine();}return;
+ }
+ if(!game||engineBusy||status(game).done||game.t!==enginePlayerSide){
+  if(selected>=0){selected=-1;renderEngine();}
+  return;
+ }
+ const ms=legal(game);
+ if(selected>=0){
+  const opts=ms.filter(m=>m[0]===selected&&m[1]===i);
+  if(opts.length>1){pendingPromotion=opts;renderPromotion();return;}
+  if(opts.length===1){enginePushMove(opts[0],'player');selected=-1;renderEngine();if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));else engineLog(status(game).text);return;}
+  if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderEngine();return;}
+  selected=-1;renderEngine();return;
+ }
+ if(side(game.b[i])===game.t){selected=i;renderEngine();}
+}
+function engineUndo(){
+ if(!engineGameHistory.length||engineBusy)return;
+ if(engineReplayIndex!==null){toast('Gehe zuerst mit → zur aktuellen Stellung zurück.');return;}
+ let n=0;
+ do{const x=engineGameHistory.pop();game=cloneGame(x.before);engineGameMoves.pop();n++;}
+ while(engineGameHistory.length&&game.t!==enginePlayerSide&&n<2);
+ selected=-1;lastMove=null;engineReplayIndex=null;engineReplayAnimationMove=null;renderEngine();engineLog('Zug zurückgenommen.');
+}
 let engineReviewQueue=[],engineReviewIndex=0,engineReviewResults=[],engineReviewRunning=false;
 function engineScoreWhite(entry,positionFen){if(!entry)return 0;let value=entry.cp===null?(entry.mate===null?0:(entry.mate>0?100:-100)):entry.cp/100;return value*(parseFen(positionFen).t===1?1:-1);}
 function startGameReview(){engineReviewQueue=engineGameMoves.filter(m=>m.who==='player');if(!engineReviewQueue.length){toast('Es gibt noch keine eigenen Züge zum Prüfen.');return;}engineReviewIndex=0;engineReviewResults=[];engineReviewRunning=true;engineLog('Deine Züge werden nacheinander mit Stockfish geprüft …');runNextReview();}
