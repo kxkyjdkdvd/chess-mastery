@@ -487,6 +487,73 @@ data.v4.chessCom={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom)),...(data.v
 data.v4.chessCom.stats={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats)),...(data.v4.chessCom?.stats||{})};
 if(!data.v4.chessCom.trainingReviews||typeof data.v4.chessCom.trainingReviews!=="object")data.v4.chessCom.trainingReviews={};
 data.v4.chessCom.stats.phases={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats.phases)),...(data.v4.chessCom?.stats?.phases||{})};
+/* V5 mastery layer: additive migration only. Existing V1–V4 learning data remains untouched. */
+const V5_DEFAULTS={coachMode:true,coachMoves:0,personalReviews:0,puzzlesSolved:0,gameReviews:0,memoryReviews:0,activeDays:0,lastActiveDate:null,streak:0,daily:{}};
+if(!data.v5||typeof data.v5!=='object')data.v5={};
+for(const [k,v] of Object.entries(V5_DEFAULTS)){if(data.v5[k]===undefined)data.v5[k]=v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;}
+if(!data.v5.daily||typeof data.v5.daily!=='object')data.v5.daily={};
+function masteryDayKey(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
+function masteryToday(){const key=masteryDayKey();if(!data.v5.daily[key])data.v5.daily[key]={done:{},counts:{}};if(!data.v5.daily[key].done)data.v5.daily[key].done={};if(!data.v5.daily[key].counts)data.v5.daily[key].counts={};return data.v5.daily[key];}
+function masteryMarkDone(id){const today=masteryToday();today.done[id]=true;today.completedAt=today.completedAt||Date.now();}
+function masteryRecord(kind){
+ const v=data.v5,today=masteryToday();today.counts[kind]=(today.counts[kind]||0)+1;
+ const date=masteryDayKey();
+ if(v.lastActiveDate!==date){
+  const previous=new Date();previous.setDate(previous.getDate()-1);
+  v.streak=v.lastActiveDate===masteryDayKey(previous)?(v.streak||0)+1:1;
+  v.activeDays=(v.activeDays||0)+1;v.lastActiveDate=date;
+ }
+ if(kind==='personal'){v.personalReviews=(v.personalReviews||0)+1;masteryMarkDone('review');}
+ if(kind==='memory'){v.memoryReviews=(v.memoryReviews||0)+1;masteryMarkDone('review');}
+ if(kind==='puzzle'){v.puzzlesSolved=(v.puzzlesSolved||0)+1;masteryMarkDone('tactics');}
+ if(kind==='coach'){v.coachMoves=(v.coachMoves||0)+1;if(today.counts.coach>=5)masteryMarkDone('sparring');}
+ if(kind==='game'){v.gameReviews=(v.gameReviews||0)+1;masteryMarkDone('games');}
+ const keys=Object.keys(v.daily).sort();while(keys.length>90){delete v.daily[keys.shift()];}
+ saveData();
+}
+function masteryWeakness(){
+ const errors=cmPersonalErrors(),phaseNames={opening:'Eröffnung',middlegame:'Mittelspiel',endgame:'Endspiel'};
+ const phaseStats={};
+ for(const e of errors){const key=e.phase||'middlegame';if(!phaseStats[key])phaseStats[key]={n:0,loss:0};phaseStats[key].n++;phaseStats[key].loss+=Number(e.loss)||0;}
+ const weakest=Object.entries(phaseStats).filter(([,x])=>x.n>=3).sort((a,b)=>(b[1].loss/b[1].n)-(a[1].loss/a[1].n))[0];
+ const themes=data.v4?.puzzles?.themeStats||{};
+ const weakTheme=Object.entries(themes).filter(([,x])=>(x.attempts||0)>=3).sort((a,b)=>(b[1].errors/Math.max(1,b[1].attempts))-(a[1].errors/Math.max(1,a[1].attempts)))[0];
+ if(weakTheme&&weakTheme[1].errors/Math.max(1,weakTheme[1].attempts)>=.3)return {title:'Taktikmuster: '+(V4_THEME_DE[weakTheme[0]]||weakTheme[0]),detail:'Dieses Muster verursacht in deinen bisherigen Aufgaben vergleichsweise oft Fehler. Es bekommt mehr Wiederholungen.'};
+ if(weakest)return {title:phaseNames[weakest[0]]+' gezielt verbessern',detail:weakest[1].n+' gespeicherte Fehlerstellungen zeigen hier deinen höchsten durchschnittlichen Bewertungsverlust.'};
+ if(errors.length)return {title:'Eigene Fehlerstellungen',detail:errors.length+' konkrete Positionen aus deinen Partien stehen als persönliches Training bereit.'};
+ return {title:'Grundlagen: Figuren sicher halten',detail:'Bis genug eigene Partiedaten vorliegen, liegt der Schwerpunkt auf Drohungen, ungedeckten Figuren, einfachen Taktiken und Königssicherheit.'};
+}
+function masteryPlan(){
+ const today=masteryToday(),personal=cmPersonalErrors(),duePersonal=personal.filter(e=>Number(e.review?.due||0)<=Date.now()).length,dueCards=dueReview().length;
+ const chess=cmChessComState(),pending=(chess.pendingGames||[]).length;
+ return [
+  {id:'review',time:'5 MIN',title:'Fehlergedächtnis aktivieren',detail:duePersonal?duePersonal+' persönliche Fehlerstellungen sind fällig. Finde den besseren Zug erneut, bevor du die Lösung ansiehst.':dueCards?dueCards+' Wissenskarten warten auf aktiven Abruf.':personal.length?'Wiederhole eine ältere eigene Fehlerstellung – auch ohne Fälligkeit.':'Starte mit den Grundlagenkarten und baue dein Fehlergedächtnis auf.',button:duePersonal||personal.length?'Eigene Fehler trainieren':'Memory Engine öffnen',action:'mastery-review',done:!!today.done.review},
+  {id:'tactics',time:'8 MIN',title:'Muster sehen und konkret rechnen',detail:'Löse ein vollständiges Taktikproblem ohne zu raten. Berechne die gegnerische Antwort und erst dann die Fortsetzung.',button:'Tagespuzzle starten',action:'mastery-tactics',done:!!today.done.tactics},
+  {id:'sparring',time:'8 MIN',title:'Mit Denk-Coach spielen',detail:'Spiele langsam und prüfe vor jedem Zug gegnerische Drohungen, Kandidaten, Antworten und Figuren-Sicherheit.',button:'Coach-Sparring öffnen',action:'mastery-sparring',done:!!today.done.sparring},
+  {id:'games',time:'4 MIN',title:'Aus echten Partien lernen',detail:pending?pending+' eigene Partie(n) warten auf Stockfish-Analyse.':chess.games?.length?'Lies eine eigene kritische Stellung nach und erkläre, was du beim nächsten Mal anders machst.':'Verbinde dein öffentliches Chess.com-Profil, damit die App deine wirklichen Entscheidungen analysieren kann.',button:pending?'Analyse fortsetzen':'Partieprofil öffnen',action:'mastery-games',done:!!today.done.games}
+ ];
+}
+function masteryStartTask(id){
+ if(id==='review'){const errors=cmPersonalErrors();if(errors.length){cmStartPersonalTraining();return;}setPage('memory');return;}
+ if(id==='tactics'){setPage('tactics');loadV4DailyPuzzle();return;}
+ if(id==='sparring'){engineCoachMode=true;data.v5.coachMode=true;saveData();setPage('engine');return;}
+ if(id==='games'){setPage('games');if(cmChessComState().pendingGames.length&&cmUser&&cmCloudReady)cmResumeChessComAnalysis();return;}
+}
+function renderMastery(){
+ const plan=masteryPlan(),done=plan.filter(x=>x.done).length,weak=masteryWeakness(),v=data.v5;
+ const percent=Math.round(done/plan.length*100),daily=masteryToday(),streak=v.streak||0,coachMoves=v.coachMoves||0;
+ main.innerHTML=navButtons()+`
+ <section class="v5-hero"><div class="eyebrow">CHESS MASTERY · MASTER PATH</div><h1 class="h1">Nicht raten. Erkennen. Rechnen. Entscheiden.</h1><p class="sub">Du trainierst die Denkprozesse hinter guten Zügen: Muster erkennen, Kandidaten vergleichen, gegnerische Antworten berechnen und Fehler gezielt abbauen.</p><div class="v5-hero-stats"><div><b>${streak}</b><span>Tage Trainingsserie</span></div><div><b>${coachMoves}</b><span>bewusst geprüfte Züge</span></div><div><b>${v.personalReviews||0}</b><span>eigene Fehler wiederholt</span></div></div></section>
+ <div class="section-head"><div><div class="section-title">Dein Trainingsplan für heute</div><div class="section-desc">25 Minuten fokussiertes Training statt endloser Partien ohne Auswertung.</div></div><span class="tag">${done}/${plan.length} erledigt</span></div>
+ <div class="v5-progress"><div><span style="width:${percent}%"></span></div><small>${percent}% Tagesplan</small></div>
+ <div class="v5-plan">${plan.map((x,i)=>'<article class="v5-task '+(x.done?'done':'')+'"><div class="v5-task-top"><span class="v5-task-num">'+(i+1)+'</span><span class="v5-time">'+x.time+'</span><span class="v5-task-status">'+(x.done?'✓ ERLEDIGT':'OFFEN')+'</span></div><h3>'+safe(x.title)+'</h3><p>'+safe(x.detail)+'</p><button class="btn '+(x.done?'':'primary')+' small" data-action="mastery-task" data-task="'+x.id+'">'+(x.done?'Noch einmal üben':safe(x.button))+'</button></article>').join('')}</div>
+ <div class="grid two" style="margin-top:16px"><section class="v3-panel"><div class="eyebrow">DEIN ADAPTIVER SCHWERPUNKT</div><h2 style="font-size:19px;margin:8px 0">'+safe(weak.title)+'</h2><p class="v3-note">'+safe(weak.detail)+'</p><button class="btn small" data-page="games">Meine Fehler analysieren</button></section><section class="v3-panel"><div class="eyebrow">DEIN FORTSCHRITT</div><div class="v5-progress-stats"><div><b>${v.puzzlesSolved||0}</b><span>gelöste Aufgaben</span></div><div><b>${v.gameReviews||0}</b><span>analysierte Partien</span></div><div><b>${v.memoryReviews||0}</b><span>Wissenskarten abgerufen</span></div><div><b>${v.activeDays||0}</b><span>aktive Trainingstage</span></div></div></section></div>
+ <div class="section-head"><div><div class="section-title">Die Denk-Routine vor JEDEM Zug</div><div class="section-desc">Diese vier Fragen sollen mit der Zeit automatisch ablaufen.</div></div></div>
+ <section class="v3-panel v5-routine"><div><b>1. Was hat der letzte Zug verändert?</b><p>Welche Figur wird angegriffen? Was droht der Gegner jetzt konkret?</p></div><div><b>2. Welche Kandidaten sind forcing?</b><p>Prüfe zuerst Schachs, Schlagzüge und direkte Drohungen – für beide Seiten.</p></div><div><b>3. Was ist die stärkste Antwort?</b><p>Rechne die beste gegnerische Antwort auf deinen Kandidatenzug. Nicht nur die Antwort, die du dir wünschst.</p></div><div><b>4. Was hängt nach meinem Zug?</b><p>Prüfe ungedeckte Figuren, Zwischenzüge, Rückschläge und die Sicherheit deines Königs.</p></div></section>
+ <section class="v5-principle"><strong>Die wichtigste Regel:</strong> Ein guter Zug ist nicht einfach der Zug, der gut aussieht. Er muss auch gegen die beste gegnerische Antwort bestehen. Du lernst nicht jede mögliche Stellung auswendig – du baust Musterwissen und einen verlässlichen Prüfprozess auf.</section>
+ <p class="footer-note">Die Tagesziele zählen echte Aktionen in der App. Eine hohe Serie oder viele erledigte Aufgaben sind kein Elo-Nachweis. Entscheidend ist, ob deine Entscheidungen in neuen Partien besser werden.</p>`;
+}
+
 if(!data.review||typeof data.review!=='object')data.review={};
 for(const card of V4_TACTIC_CARDS){if(!data.review[card.id])data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};}
 
