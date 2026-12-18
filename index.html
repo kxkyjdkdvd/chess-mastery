@@ -673,7 +673,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.8.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.9.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null;
 function engineReplayPosition(){if(engineReplayIndex===null)return game;const index=Math.max(0,Math.min(engineGameHistory.length,Number(engineReplayIndex)||0));return index>=engineGameHistory.length?game:(engineGameHistory[index]?.before||game);}
@@ -849,7 +849,7 @@ function startEngineGame(reset=false){
  if(!ensureEngine())return;
  if(game.t!==enginePlayerSide)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));
 }
-function enginePushMove(m,who){engineReplayIndex=null;engineReplayAnimationMove=null;const before=cloneGame(game);const label=san(game,m),beforeFen=fen(game);game=apply(game,m);lastMove=[m[0],m[1]];boardMoveRevision++;engineGameHistory.push({before,who});engineGameMoves.push({san:label,uci:uci(m),who,beforeFen});data.moves=(data.moves||0)+1;saveData();}
+function enginePushMove(m,who){engineReplayAnimationMove=null;const before=cloneGame(game);const label=san(game,m),beforeFen=fen(game);game=apply(game,m);lastMove=[m[0],m[1]];boardMoveRevision++;engineGameHistory.push({before,who});engineGameMoves.push({san:label,uci:uci(m),who,beforeFen});data.moves=(data.moves||0)+1;saveData();}
 function engineBoardClick(i){
  if(engineReplayIndex!==null){toast('Du schaust einen früheren Zug an. Gehe mit → zur aktuellen Stellung, um weiterzuspielen.');return;}
  if(enginePuzzleMode){
@@ -914,7 +914,7 @@ function renderAnalysisResults(){const lines=engineLines.filter(Boolean);const r
 function runFenAnalysis(){const inp=document.getElementById('analysisFen');if(inp)analysisFen=inp.value.trim();try{parseFen(analysisFen);}catch(e){analysisMessage='Ungültige FEN: '+e.message;const st=document.getElementById('analysisStatus');if(st)st.textContent=analysisMessage;return;}analysisLines=[];engineLines=[];engineLog('Stockfish wird gestartet …');requestEngine('analysis',analysisFen,15);}
 async function loadOpeningExplorer(){const inp=document.getElementById('analysisFen');if(inp)analysisFen=inp.value.trim();const root=document.getElementById('explorerResults');if(!root)return;try{parseFen(analysisFen);root.textContent='Meisterpartien werden geladen …';const url='https://explorer.lichess.ovh/masters?fen='+encodeURIComponent(analysisFen)+'&moves=8&topGames=0&recentGames=0';const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);const d=await res.json();if(!d.moves?.length){root.textContent='Für diese Stellung wurden keine Meisterpartien gefunden.';return;}root.innerHTML=d.moves.map(m=>{const total=m.white+m.draws+m.black;const wp=total?Math.round(m.white/total*100):0;return `<div class="v3-line"><strong>${safe(m.san)}</strong> · ${total.toLocaleString('de-DE')} Partien<br><span class="v3-note">Weiß ${wp}% · Remis ${total?Math.round(m.draws/total*100):0}% · Schwarz ${total?Math.round(m.black/total*100):0}%</span></div>`;}).join('');}catch(e){root.textContent='Opening Explorer momentan nicht erreichbar: '+e.message+'. Prüfe die Internetverbindung.';}}
 function downloadPGN(){if(!engineGameMoves.length)return;let pgn='[Event "CHESS MASTERY V4 Training"]\n[Site "Local"]\n[Date "'+new Date().toISOString().slice(0,10).replace(/-/g,'.')+'"]\n[White "'+(enginePlayerSide===1?'Du':'Stockfish')+'"]\n[Black "'+(enginePlayerSide===-1?'Du':'Stockfish')+'"]\n[Result "*"]\n\n';engineGameMoves.forEach((m,i)=>{if(i%2===0)pgn+=(Math.floor(i/2)+1)+'. ';else pgn+='';pgn+=m.san+' ';});pgn+='*';const a=document.createElement('a'),u=URL.createObjectURL(new Blob([pgn],{type:'application/x-chess-pgn'}));a.href=u;a.download='chess-mastery-partie.pgn';a.click();URL.revokeObjectURL(u);}
-function startMatePuzzle(){const puzzleFen='r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';game=parseFen(puzzleFen);enginePuzzleMode=true;enginePlayerSide=1;engineGameMoves=[];engineGameHistory=[];currentPage='engine';renderEngine();updateNav();engineLog('Aufgabe: Weiß am Zug – finde den Mattzug.');}
+function startMatePuzzle(){const puzzleFen='r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';game=parseFen(puzzleFen);enginePuzzleMode=true;enginePlayerSide=1;engineGameMoves=[];engineGameHistory=[];engineReplayIndex=null;engineReplayAnimationMove=null;currentPage='engine';renderEngine();updateNav();engineLog('Aufgabe: Weiß am Zug – finde den Mattzug.');}
 
 
 // ==================== CHESS MASTERY V4 ====================
@@ -1651,7 +1651,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.8.1";
+const CHESS_MASTERY_RELEASE = "4.9.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
