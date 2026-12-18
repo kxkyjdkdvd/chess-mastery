@@ -665,7 +665,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.8.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.8.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 let engineStatusMessage='Wähle deine Farbe und starte eine Partie.';
@@ -770,7 +770,7 @@ function engineMessage(line){
    if(review)message+='\\n\\n'+(goodAlternative?'Wiederholung in '+([1,3,7,14,30][Math.max(0,(review.stage||1)-1)])+' Tagen.':'Diese Stellung kommt in 10 Minuten wieder.');
    cmPersonalTrainingStatus='answered';cmPersonalTrainingMessage=message;
    cmPersonalTrainingAppendPv(task.fen,pv);
-   if(cmPersonalTrainingHistory.length>2)cmPersonalTrainingShowStep(2);else renderPersonalTraining();
+   cmPersonalTrainingRevealFirstReply();
    return;
   }
   if(task.kind==='chesscom-review'){
@@ -1497,6 +1497,12 @@ function cmPersonalTrainingShowStep(index){
  if(animatedMove)boardMoveRevision++;
  cmPersonalTrainingStep=nextIndex;renderPersonalTraining();
 }
+function cmPersonalTrainingRevealFirstReply(){
+ if(cmPersonalTrainingHistory.length>2){
+  renderPersonalTraining();
+  requestAnimationFrame(()=>{if(currentPage==='personal')cmPersonalTrainingShowStep(2);});
+ }else renderPersonalTraining();
+}
 function cmPersonalTrainingMakeMove(m){
  if(!game||cmPersonalTrainingStatus!=='prompt'||!cmPersonalTrainingCurrent||cmPersonalTrainingStep!==cmPersonalTrainingHistory.length-1)return;
  const item=cmPersonalTrainingCurrent,playedSan=san(game,m),playedUci=uci(m),after=apply(game,m),afterFen=fen(after);
@@ -1596,7 +1602,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.8.0";
+const CHESS_MASTERY_RELEASE = "4.8.1";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
