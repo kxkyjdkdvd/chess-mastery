@@ -485,6 +485,7 @@ for(const [k,v] of Object.entries(V4_DEFAULTS.puzzles)){if(data.v4.puzzles[k]===
 if(!data.v4.reviews||typeof data.v4.reviews!=='object')data.v4.reviews={};
 data.v4.chessCom={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom)),...(data.v4.chessCom||{})};
 data.v4.chessCom.stats={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats)),...(data.v4.chessCom?.stats||{})};
+if(!data.v4.chessCom.trainingReviews||typeof data.v4.chessCom.trainingReviews!=="object")data.v4.chessCom.trainingReviews={};
 data.v4.chessCom.stats.phases={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats.phases)),...(data.v4.chessCom?.stats?.phases||{})};
 if(!data.review||typeof data.review!=='object')data.review={};
 for(const card of V4_TACTIC_CARDS){if(!data.review[card.id])data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};}
@@ -493,7 +494,7 @@ for(const card of V4_TACTIC_CARDS){if(!data.review[card.id])data.review[card.id]
 function saveData(){try{localStorage.setItem(cmDataStorageKey,JSON.stringify(data));cmQueueCloudSave();}catch(e){toast('Lokales Speichern ist in diesem Browser eingeschränkt.');}}
 let currentPage='home',activeLesson=null,game=null,lessonPly=0,guided=true,selected=-1,lastMove=null,history=[],pendingPromotion=null,quizIndex=0,quizChoice=null,quizRevealed=false,activeFilter='Alle';
 let boardMoveRevision=0,lastAnimatedBoardRevision=0;
-let cmPersonalTrainingQueue=[],cmPersonalTrainingIndex=0,cmPersonalTrainingCurrent=null,cmPersonalTrainingStatus='prompt',cmPersonalTrainingMessage='';
+let cmPersonalTrainingQueue=[],cmPersonalTrainingIndex=0,cmPersonalTrainingCurrent=null,cmPersonalTrainingStatus='prompt',cmPersonalTrainingMessage='',cmPersonalTrainingRecorded=false;
 let activeOpeningV2=null,activeVariationV2=null,v2PlayerSide=1,v2Ply=0,v2Guided=true,v2History=[];
 const main=document.getElementById('mainContent');
 function toast(msg){const root=document.getElementById('toastRoot');root.innerHTML='<div class="toast"></div>';root.firstChild.textContent=msg;setTimeout(()=>{root.innerHTML='';},2400);}
@@ -664,7 +665,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.6.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=4.7.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 let engineStatusMessage='Wähle deine Farbe und starte eine Partie.';
@@ -755,6 +756,7 @@ function engineMessage(line){
    const playedWhite=engineScoreWhite(engineLines[0],task.afterFen);const loss=task.mover===1?task.bestWhite-playedWhite:playedWhite-task.bestWhite;engineReviewResults.push({san:task.moveSan,loss:Math.max(0,loss),best:task.bestWhite,played:playedWhite});engineReviewIndex++;const reviewEl=document.getElementById('gameReviewResults');if(reviewEl)reviewEl.innerHTML=renderGameReviewResults();runNextReview();return;
   }
   if(task.kind==='personal-response'){
+   cmRecordPersonalResult(false);
    const info=engineLines[0]||{},pv=Array.isArray(info.pv)?info.pv:[];
    let message='Stockfish-Antwort: '+(pv.length?pvSan(task.fen,pv):'Keine Hauptvariante verfügbar.');
    if(info.mate!==null&&info.mate!==undefined&&info.mate>0)message+='\\n\\nStockfish erkennt eine erzwungene Mattfolge gegen dich in '+info.mate+' Zügen.';
@@ -1411,22 +1413,44 @@ function cmResumeChessComAnalysis(){
   return {title:"Mittelspiel und Planfindung",text:"Die größten durchschnittlichen Bewertungsverluste liegen derzeit im Mittelspiel. Trainiere taktische Kandidatenzüge und überprüfe vor jedem Zug gegnerische Drohungen.",action:"tactics",button:"Taktik-Labor öffnen"};
 }
 function cmStudyChessComError(gameId,errorIndex){cmStartPersonalTraining(gameId,errorIndex);}
+function cmPersonalReviewKey(item){return String(item.gameId)+"::"+String(item.errorIndex);}
+function cmPersonalReview(item){
+ const map=cmChessComState().trainingReviews||{};
+ return map[cmPersonalReviewKey(item)]||{stage:0,due:0,attempts:0,correct:0,lapses:0,lastResult:null,lastAt:null};
+}
+function cmPersonalDueCount(){
+ return cmPersonalErrors().filter(e=>Number(e.review?.due||0)<=Date.now()).length;
+}
+function cmRecordPersonalResult(correct){
+ const item=cmPersonalTrainingCurrent;if(!item||cmPersonalTrainingRecorded)return;
+ const state=cmChessComState();if(!state.trainingReviews||typeof state.trainingReviews!=="object")state.trainingReviews={};
+ const key=cmPersonalReviewKey(item),old=state.trainingReviews[key]||{stage:0,due:0,attempts:0,correct:0,lapses:0};
+ const next={...old,attempts:(old.attempts||0)+1,lastResult:correct?"correct":"again",lastAt:Date.now()};
+ if(correct){
+  next.correct=(old.correct||0)+1;next.stage=Math.min(5,(old.stage||0)+1);
+  const days=[1,3,7,14,30][Math.max(0,next.stage-1)];next.due=Date.now()+days*86400000;
+ }else{
+  next.lapses=(old.lapses||0)+1;next.stage=0;next.due=Date.now()+10*60000;
+ }
+ state.trainingReviews[key]=next;cmPersonalTrainingRecorded=true;saveData();
+ return next;
+}
 function cmPersonalErrors(gameId=null){
- const games=cmChessComState().games||[];
- return games.flatMap(g=>(g.errors||[]).map((e,index)=>({...e,gameId:g.id,gameUrl:g.url,opponent:g.opponent,date:g.date,color:g.color,result:g.result,errorIndex:index})))
+ const state=cmChessComState(),games=state.games||[];
+ return games.flatMap(g=>(g.errors||[]).map((e,index)=>{const item={...e,gameId:g.id,gameUrl:g.url,opponent:g.opponent,date:g.date,color:g.color,result:g.result,errorIndex:index};item.review=(state.trainingReviews||{})[cmPersonalReviewKey(item)]||{stage:0,due:0,attempts:0,correct:0,lapses:0,lastResult:null,lastAt:null};return item;}))
   .filter(e=>e.beforeFen&&(e.bestMoveUci||e.bestMove))
   .filter(e=>gameId===null||String(e.gameId)===String(gameId))
-  .sort((a,b)=>(Number(b.loss)||0)-(Number(a.loss)||0));
+  .sort((a,b)=>{const ad=Number(a.review.due||0)<=Date.now(),bd=Number(b.review.due||0)<=Date.now();return ad!==bd?(ad?-1:1):(Number(b.loss)||0)-(Number(a.loss)||0);});
 }
 function cmStartPersonalTraining(gameId=null,errorIndex=null){
  if(cmChessComAnalysisRunning)cmPauseChessComAnalysis();
- cmPersonalTrainingQueue=cmPersonalErrors(gameId);
+ const allItems=cmPersonalErrors(gameId);\n const dueItems=allItems.filter(e=>Number(e.review?.due||0)<=Date.now());\n cmPersonalTrainingQueue=(gameId===null&&dueItems.length)?dueItems:allItems;
  if(errorIndex!==null){const wanted=cmPersonalTrainingQueue.findIndex(e=>String(e.gameId)===String(gameId)&&Number(e.errorIndex)===Number(errorIndex));cmPersonalTrainingIndex=wanted>=0?wanted:0;}else cmPersonalTrainingIndex=0;
  if(!cmPersonalTrainingQueue.length){toast('Noch keine gespeicherten Fehlerstellungen vorhanden. Synchronisiere zuerst deine Chess.com-Partien.');return;}
  cmLoadPersonalTrainingItem();setPage('personal');
 }
 function cmLoadPersonalTrainingItem(){
- cmPersonalTrainingCurrent=cmPersonalTrainingQueue[cmPersonalTrainingIndex];
+ cmPersonalTrainingCurrent=cmPersonalTrainingQueue[cmPersonalTrainingIndex];cmPersonalTrainingRecorded=false;
  try{game=parseFen(cmPersonalTrainingCurrent.beforeFen);}catch(e){cmPersonalTrainingStatus='answered';cmPersonalTrainingMessage='Diese gespeicherte Stellung ist ungültig. Gehe zur nächsten Aufgabe.';game=parseFen(START_FEN);}
  cmPersonalTrainingCurrent.playerSide=game.t;selected=-1;lastMove=null;pendingPromotion=null;cmPersonalTrainingStatus='prompt';cmPersonalTrainingMessage='Finde den Zug, den Stockfish in dieser Stellung bevorzugt. Denke an Schachs, Schlagzüge und direkte Drohungen.';
 }
@@ -1437,10 +1461,10 @@ function cmPersonalTrainingMakeMove(m){
  const original=parseFen(item.beforeFen);
  const best=legal(original).find(x=>uci(x)===item.bestMoveUci)||legal(original).find(x=>cmNormalizeSan(san(original,x))===cmNormalizeSan(item.bestMove));
  const isBest=!!best&&uci(best)===playedUci;
- if(isBest){cmPersonalTrainingStatus='answered';const line=Array.isArray(item.bestLine)&&item.bestLine.length?pvSan(item.beforeFen,item.bestLine):item.bestMove;cmPersonalTrainingMessage='Richtig! Du hast den gespeicherten Stockfish-Kandidaten gefunden: '+playedSan+'.'+(line?'\\n\\nBeste gespeicherte Fortsetzung: '+line:'');renderPersonalTraining();return;}
+ if(isBest){const review=cmRecordPersonalResult(true);cmPersonalTrainingStatus='answered';const line=Array.isArray(item.bestLine)&&item.bestLine.length?pvSan(item.beforeFen,item.bestLine):item.bestMove;cmPersonalTrainingMessage='Richtig! Du hast den gespeicherten Stockfish-Kandidaten gefunden: '+playedSan+'.'+(line?'\\n\\nBeste gespeicherte Fortsetzung: '+line:'')+'\\n\\nWiederholung geplant: in '+([1,3,7,14,30][Math.max(0,(review?.stage||1)-1)])+' Tagen.';renderPersonalTraining();return;}
  const historical=cmNormalizeSan(playedSan)===cmNormalizeSan(item.playedMove||item.san||'');
- if(historical&&Array.isArray(item.playedLine)&&item.playedLine.length){cmPersonalTrainingStatus='answered';const line=pvSan(afterFen,item.playedLine);let mateText='';if(Number(item.playedMate)>0)mateText='\\n\\nStockfish sah nach diesem damaligen Zug eine erzwungene Mattfolge gegen dich in '+item.playedMate+' Zügen.';cmPersonalTrainingMessage='Das war dein damaliger Zug ('+playedSan+'). Die gespeicherte Stockfish-Analyse maß einen Bewertungsverlust von ungefähr '+Number(item.loss||0).toFixed(2)+' Bauern.\\n\\nBesser wäre: '+(item.bestMove||'—')+'.'+(line?'\\n\\nStärkste Antwort nach deinem Zug: '+line:'')+mateText;renderPersonalTraining();return;}
- cmPersonalTrainingStatus='analyzing';cmPersonalTrainingMessage='Dein Zug ist nicht der gespeicherte Top-Kandidat. Stockfish prüft jetzt die stärkste Antwort auf deine aktuelle Wahl …';renderPersonalTraining();engineTask={kind:'personal-response',fen:afterFen,depth:13,mover:original.t};engineLines=[];
+ if(historical&&Array.isArray(item.playedLine)&&item.playedLine.length){cmRecordPersonalResult(false);cmPersonalTrainingStatus='answered';const line=pvSan(afterFen,item.playedLine);let mateText='';if(Number(item.playedMate)>0)mateText='\\n\\nStockfish sah nach diesem damaligen Zug eine erzwungene Mattfolge gegen dich in '+item.playedMate+' Zügen.';cmPersonalTrainingMessage='Das war dein damaliger Zug ('+playedSan+'). Die gespeicherte Stockfish-Analyse maß einen Bewertungsverlust von ungefähr '+Number(item.loss||0).toFixed(2)+' Bauern.\\n\\nBesser wäre: '+(item.bestMove||'—')+'.'+(line?'\\n\\nStärkste Antwort nach deinem Zug: '+line:'')+mateText;renderPersonalTraining();return;}
+ cmRecordPersonalResult(false);cmPersonalTrainingStatus='analyzing';cmPersonalTrainingMessage='Dein Zug ist nicht der gespeicherte Top-Kandidat. Stockfish prüft jetzt die stärkste Antwort auf deine aktuelle Wahl …';renderPersonalTraining();engineTask={kind:'personal-response',fen:afterFen,depth:13,mover:original.t};engineLines=[];
  if(engineReady)sendEngineTask();else if(!ensureEngine()){cmPersonalTrainingStatus='answered';cmPersonalTrainingMessage+='\\n\\nStockfish ist gerade nicht erreichbar. Die gespeicherte Vergleichsstellung und der empfohlene Zug bleiben sichtbar.';renderPersonalTraining();}
 }
 function cmPersonalTrainingBoardClick(i){
@@ -1465,7 +1489,7 @@ function renderChessComPage(){
   const games=state.games||[],pending=state.pendingGames||[];
   const avg=(stats.movesAnalyzed||0)?((games.reduce((n,g)=>n+(g.averageLoss||0)*(g.movesAnalyzed||0),0)/Math.max(1,games.reduce((n,g)=>n+(g.movesAnalyzed||0),0))).toFixed(2)):"—";
   const last=state.lastSyncAt?new Date(state.lastSyncAt).toLocaleString("de-DE"):"Noch nicht synchronisiert";
-  const allErrors=games.flatMap(g=>(g.errors||[]).map((e,index)=>({...e,gameId:g.id,errorIndex:index,opponent:g.opponent,date:g.date,url:g.url}))).sort((a,b)=>b.loss-a.loss);
+  const allErrors=games.flatMap(g=>(g.errors||[]).map((e,index)=>({...e,gameId:g.id,errorIndex:index,opponent:g.opponent,date:g.date,url:g.url}))).sort((a,b)=>b.loss-a.loss);\n  const personalErrors=cmPersonalErrors(),duePersonal=personalErrors.filter(e=>Number(e.review?.due||0)<=Date.now()).length,masteredPersonal=personalErrors.filter(e=>Number(e.review?.stage||0)>=5).length;
   const errorRows=allErrors.slice(0,12).map(e=>'<div class="cc-error-row"><div><strong>'+safe(e.kind)+' · '+safe(e.playedMove||e.san||"Zug")+' '+(e.bestMove?'→ '+safe(e.bestMove):'')+'</strong><small>'+safe(e.opponent)+' · '+safe(new Date(e.date).toLocaleDateString("de-DE"))+' · '+safe(cmPhaseLabel(e.phase))+' · Halbzug '+e.ply+'</small><button class="btn small" style="margin-top:7px" data-action="cc-personal-error" data-game-id="'+safe(e.gameId)+'" data-error-index="'+e.errorIndex+'">Diese Stellung ansehen</button></div><span class="cc-error-loss">−'+Number(e.loss||0).toFixed(2)+'</span></div>').join("");
   const gameRows=games.slice(0,8).map(g=>'<div class="cc-game-row"><div class="cc-game-main"><strong>'+safe(g.opponent)+'</strong><span>'+safe(new Date(g.date).toLocaleDateString("de-DE"))+' · '+safe(g.color)+' · '+safe(g.timeClass)+'</span><button class="btn small" style="margin-top:7px" data-action="cc-personal-game" data-game-id="'+safe(g.id)+'" '+(!(g.errors||[]).length?'disabled':'')+'>Fehler aus dieser Partie trainieren ('+(g.errors||[]).length+')</button></div><div class="cc-game-score"><b>'+g.movesAnalyzed+'</b><small>Züge</small></div><div class="cc-game-score"><b>'+g.blunders+'</b><small>grobe Fehler</small></div></div>').join("");
   const phaseNames=["opening","middlegame","endgame"];
@@ -1479,8 +1503,9 @@ function renderChessComPage(){
     '<section class="cc-hero"><div><div class="eyebrow">PARTIEPROFIL · PERSÖNLICHE AUSWERTUNG</div><h1 class="h1">Aus deinen Partien lernen.</h1><p class="sub">Verbinde deinen öffentlichen Chess.com-Benutzernamen. Deine eigenen Züge werden lokal mit Stockfish geprüft und daraus entstehen persönliche Trainingsschwerpunkte.</p><div class="cc-tags"><span class="cc-tag">Öffentliche Partien</span><span class="cc-tag">Fortsetzbare Analyse</span><span class="cc-tag">Individuelles Training</span></div></div></section>'+
     '<div class="cc-connect card"><div class="cc-connect-head"><div><div class="section-title">Chess.com-Profil</div><div class="section-desc">Nur Benutzername – kein Chess.com-Passwort nötig.</div></div><span class="cc-profile-mark">♞</span></div><div class="cc-connect-form"><input id="cmChessComPageName" class="v3-input" type="text" maxlength="30" placeholder="Chess.com-Benutzername" value="'+safe(username)+'"><button class="btn primary" data-action="cc-save">Speichern</button></div><div class="cc-note">Die App nutzt die offizielle öffentliche Schnittstelle. Sie ist unabhängig und nicht mit Chess.com verbunden. Öffentliche Daten können bis zu 12 Stunden verzögert sein.</div></div>'+
     '<div class="cc-progress"><div class="cc-progress-line"><strong>Archivfortschritt</strong><span>'+archivesDone+' / '+totalArchives+' Monate</span></div><div class="cc-progress-bar"><i style="width:'+archivePct+'%"></i></div></div>'+
-    '<div class="cc-actions"><button class="btn primary" data-action="cc-personal-start" '+(!cmPersonalErrors().length?'disabled':'')+'>Personalisiertes Fehlertraining ('+cmPersonalErrors().length+')</button><button class="btn" data-action="cc-sync" '+(!username||!cmUser?'disabled':'')+'>Neue Partien prüfen</button><button class="btn" data-action="cc-continue" '+(!cmUser?'disabled':'')+'>Analyse fortsetzen ('+pending.length+')</button><button class="btn" data-action="cc-pause" '+(!cmChessComAnalysisRunning?'disabled':'')+'>Pause</button><span id="cmChessComStatus" class="cc-status">'+safe(statusText)+'</span></div>'+
+    '<div class="cc-actions"><button class="btn primary" data-action="cc-personal-start" '+(!personalErrors.length?'disabled':'')+'>Persönliches Training · '+duePersonal+' fällig</button><button class="btn" data-action="cc-sync" '+(!username||!cmUser?'disabled':'')+'>Neue Partien prüfen</button><button class="btn" data-action="cc-continue" '+(!cmUser?'disabled':'')+'>Analyse fortsetzen ('+pending.length+')</button><button class="btn" data-action="cc-pause" '+(!cmChessComAnalysisRunning?'disabled':'')+'>Pause</button><span id="cmChessComStatus" class="cc-status">'+safe(statusText)+'</span></div>'+
     '<div class="cc-stats"><div class="cc-stat"><b>'+stats.gamesAnalyzed+'</b><span>analysierte Partien</span></div><div class="cc-stat"><b>'+stats.movesAnalyzed+'</b><span>eigene Züge geprüft</span></div><div class="cc-stat"><b>'+stats.mistakes+'</b><span>Fehler</span></div><div class="cc-stat"><b>'+stats.blunders+'</b><span>grobe Fehler</span></div></div>'+
+    '<section class="card" style="margin:14px 0"><div class="section-title">Dein persönliches Fehlergedächtnis</div><div class="section-desc">Jede gelöste Stellung wird mit wachsendem Abstand erneut abgefragt. Falsche Antworten kommen nach 10 Minuten zurück; sichere Antworten nach 1, 3, 7, 14 und 30 Tagen.</div><div class="cc-stats" style="margin-top:12px"><div class="cc-stat"><b>'+duePersonal+'</b><span>heute fällige Stellungen</span></div><div class="cc-stat"><b>'+masteredPersonal+'</b><span>Stellungen fünfmal sicher gelöst</span></div><div class="cc-stat"><b>'+personalErrors.length+'</b><span>gespeicherte Fehlerstellungen</span></div><div class="cc-stat"><b>'+personalErrors.reduce((n,e)=>n+(e.review?.attempts||0),0)+'</b><span>Trainingsversuche</span></div></div></section>'+
     '<div class="cc-columns"><section class="card"><div class="section-title">Dein Trainingsschwerpunkt</div><div class="cc-recommend"><div class="cc-recommend-icon">✦</div><div><h3>'+safe(rec.title)+'</h3><p>'+safe(rec.text)+'</p><button class="btn small primary" data-page="'+rec.action+'">'+safe(rec.button)+'</button></div></div><div class="section-head"><div><div class="section-title">Wo gehen am meisten Punkte verloren?</div><div class="section-desc">Durchschnittlicher Bewertungsverlust pro eigenem Zug; kleiner ist besser.</div></div></div>'+phaseRows+'<div class="cc-footnote">Jeder abgeschlossene eigene Zug wird mit einer kompakten Stockfish-Suchtiefe verglichen. Die Bewertung ist eine Näherung und keine offizielle Chess.com-Auswertung.</div></section>'+
     '<section class="card"><div class="section-title">Zuletzt erkannte Fehler</div><div class="section-desc">Die größten gespeicherten Bewertungsverluste, einschließlich des berechneten Kandidatenzugs.</div>'+(errorRows||'<div class="cc-empty">Noch keine Fehler erkannt. Starte die Synchronisierung, damit deine Partien geprüft werden.</div>')+'</section></div>'+
     '<section class="card" style="margin-top:14px"><div class="section-title">Letzte analysierte Partien</div><div class="section-desc">Durchschnittlicher Verlust: '+avg+' Bauern pro geprüftem eigenem Zug.</div>'+(gameRows||'<div class="cc-empty">Noch keine Partien analysiert.</div>')+'</section>'+
@@ -1500,7 +1525,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.6.1";
+const CHESS_MASTERY_RELEASE = "4.7.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
