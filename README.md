@@ -1,12 +1,18 @@
-# CHESS MASTERY
+# CHESS MASTERY · V5 MASTER PATH
 
-Meine persönliche Schach-Trainings-App – mobil optimiert für das Galaxy S25.
+Meine persönliche Schach-Trainings-App mit adaptivem Trainingsplan, Denk-Coach vor jedem Zug, Stockfish-Sparring, Chess.com-Partieanalyse und Wiederholungen.
 
 ## Live-Version
 
 https://kxkyjdkdvd.github.io/chess-mastery/
 
 Die App wird über GitHub Pages veröffentlicht. Öffne sie über HTTPS und nicht als lokale `file://`-Datei.
+
+## V5 Master Path
+
+Der Master Path erstellt einen täglichen 25-Minuten-Trainingsplan aus persönlichen Fehlerstellungen, Taktiktraining, Denk-Coach-Sparring und Partieanalyse. Alle neuen Statistiken und Tagesziele werden additiv unter `data.v5` gespeichert; frühere Lernstände bleiben erhalten.
+
+Im Engine-Sparring kann der Denk-Coach vor jedem eigenen Zug vier Prüfungen verlangen: gegnerische Drohung, forcing candidates, stärkste Antwort und Figuren-Sicherheit. Diese Routine lässt sich im Engine-Bereich umschalten.
 
 ## Stockfish
 
