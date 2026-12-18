@@ -86,3 +86,10 @@ Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Sto
 - The same flight animation runs for tap-to-move, Stockfish replies, and other board modes.
 - Motion settings are migrated to a visible minimum of 80 ms, so a saved instant/zero setting cannot silently disable movement animations; the existing upper limit remains one second.
 - Browser tests now assert actual Web Animations for a normal training move, a drag landing, and the Stockfish reply.
+
+
+## Release 5.3.2 – Focused fullscreen board
+- The move history is hidden while the board is in fullscreen, giving the board more visual focus.
+- Leaving fullscreen restores the same move history; the live Stockfish best-move panel remains visible below the board.
+- Regression coverage checks the history before, during and after fullscreen.
+- Existing Chess.com-style piece-flight animation remains active for tap moves, drag-and-drop and Stockfish replies.

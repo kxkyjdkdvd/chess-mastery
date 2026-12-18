@@ -369,15 +369,25 @@ try {
   console.log("Normal training board promotion passed outside Stockfish.");
 
   await page.evaluate(() => {
-    currentPage = "engine"; enginePlayerSide = 1; engineGameHistory = []; engineGameMoves = [];
-    engineHintLines = [{cp:25,mate:null,pv:["e2e4","e7e5"]},{cp:15,mate:null,pv:["d2d4","d7d5"]},{cp:10,mate:null,pv:["g1f3","d7d5"]}];
-    game = parseFen(START_FEN); engineHintFen = fen(game); renderEngine();
+    currentPage = "engine"; enginePlayerSide = 1; engineReplayIndex = null;
+    const before = parseFen(START_FEN);
+    const played = legal(before).find(move => uci(move) === "e2e4");
+    game = apply(before, played); lastMove = [played[0], played[1]];
+    engineGameHistory = [{before,who:"player"}];
+    engineGameMoves = [{san:"e4",uci:"e2e4",who:"player",beforeFen:START_FEN}];
+    engineHintLines = [{cp:25,mate:null,pv:["e7e5","g1f3"]},{cp:15,mate:null,pv:["c7c5","g1f3"]},{cp:10,mate:null,pv:["e7e6","d2d4"]}];
+    engineHintFen = fen(game); renderEngine();
   });
+  const moveHistory = page.locator(".board-card .v3-moves");
+  if (!(await moveHistory.isVisible()) || await moveHistory.locator(".v3-move").count() !== 1) throw new Error("Move history should be visible before fullscreen.");
   await page.locator('[data-action="board-fullscreen"]').click();
   if (!(await page.locator('body.board-fullscreen-mode').count())) throw new Error("Fullscreen board mode did not activate.");
+  if (await moveHistory.isVisible()) throw new Error("Move history should be hidden in fullscreen.");
   if (!(await page.locator('#engineBestMoves').isVisible())) throw new Error("Best-move panel is not visible in fullscreen.");
   await page.locator('[data-action="board-fullscreen"]').click();
   if (await page.locator('body.board-fullscreen-mode').count()) throw new Error("Fullscreen board mode did not exit.");
+  if (!(await moveHistory.isVisible()) || await moveHistory.locator(".v3-move").count() !== 1) throw new Error("Move history did not return after leaving fullscreen.");
+  console.log("Fullscreen history passed: move list is hidden only in fullscreen and restored on exit; live best moves remain visible.");
 
   await page.evaluate(() => { currentPage = "settings"; renderSettings(); });
   for (const style of ["filled", "bold"]) {
