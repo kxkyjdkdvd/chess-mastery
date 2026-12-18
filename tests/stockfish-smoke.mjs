@@ -196,11 +196,16 @@ try {
   await page.locator('[data-square="100"]').click(); // e2
   await page.locator('[data-square="68"]').click(); // e4
   await page.waitForSelector(".engine-think-card");
+  const confirmButton = page.locator('[data-action="engine-coach-confirm"]');
+  if (await confirmButton.isEnabled()) throw new Error("Coach confirm should stay disabled until all four thinking checks are completed.");
   const checkKeys = ["threat", "forcing", "reply", "safety"];
   for (const key of checkKeys) {
     await page.locator('[data-action="engine-coach-check"][data-check="' + key + '"]').click();
   }
-  await page.locator('[data-action="engine-coach-confirm"]').click();
+  if (!(await confirmButton.isEnabled())) throw new Error("Coach confirm did not enable after completing all four checks.");
+  await confirmButton.click();
+  const trackedCoachMoves = await page.evaluate(() => JSON.parse(localStorage.getItem("chess-mastery-v1") || "{}").v5?.coachMoves || 0);
+  if (trackedCoachMoves !== 1) throw new Error("The confirmed coach move was not saved to the mastery progress.");
   await page.waitForFunction(() =>
     (document.getElementById("engineStatus")?.textContent || "") === "Du bist am Zug.",
     undefined,
