@@ -667,6 +667,10 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
 const V3_ENGINE_URL='./stockfish-worker.js?v=4.8.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
+let engineReplayIndex=null,engineReplayAnimationMove=null;
+function engineReplayPosition(){if(engineReplayIndex===null)return game;const index=Math.max(0,Math.min(engineGameHistory.length,Number(engineReplayIndex)||0));return index>=engineGameHistory.length?game:(engineGameHistory[index]?.before||game);}
+function engineReplayStep(delta){const total=engineGameHistory.length;if(!total)return;const current=engineReplayIndex===null?total:engineReplayIndex;const nextIndex=Math.max(0,Math.min(total,current+delta));if(nextIndex===current)return;const moveIndex=delta>0?current:nextIndex;const token=engineGameMoves[moveIndex]?.uci||'';if(/^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(token)){const from=ix(token.slice(0,2)),to=ix(token.slice(2,4));engineReplayAnimationMove=delta>0?[from,to]:[to,from];}else engineReplayAnimationMove=null;engineReplayIndex=nextIndex>=total?null:nextIndex;selected=-1;pendingPromotion=null;boardMoveRevision++;renderEngine();engineReplayAnimationMove=null;}
+function engineReplayLive(){if(engineReplayIndex===null)return;engineReplayIndex=null;engineReplayAnimationMove=null;selected=-1;pendingPromotion=null;boardMoveRevision++;renderEngine();}
 let analysisFen=START_FEN,analysisLines=[],analysisMessage='Noch keine Analyse durchgeführt.';
 let engineStatusMessage='Wähle deine Farbe und starte eine Partie.';
 function engineLog(message){
