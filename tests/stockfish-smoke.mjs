@@ -178,14 +178,37 @@ try {
   await page.locator('[data-page="engine"]').first().click();
   await page.locator('#engineColor').selectOption("1");
   await page.locator('[data-action="engine-start"]').click();
-  await page.locator('[data-square="52"]').click(); // e2
-  await page.locator('[data-square="36"]').click(); // e4
+
+  // An invalid destination must clear the selected piece and all legal-move markers.
+  await page.locator('[data-square="100"]').click(); // e2
+  const legalTargets = await page.locator(".square.target, .square.capture-target").count();
+  if (legalTargets < 1) throw new Error("Selecting e2 did not show legal destination markers.");
+  await page.locator('[data-square="80"]').click(); // a3 is not a legal e2 destination
+  const staleMarkers = await page.locator(".square.selected, .square.target, .square.capture-target").count();
+  if (staleMarkers !== 0) throw new Error("Invalid board tap did not clear the selected piece and markers.");
+
+  await page.locator('[data-square="100"]').click(); // e2
+  await page.locator('[data-square="68"]').click(); // e4
   await page.waitForFunction(() =>
     (document.getElementById("engineStatus")?.textContent || "") === "Du bist am Zug.",
     undefined,
     { timeout: 90000 }
   );
-  console.log("App engine sparring integration passed: Stockfish replied to e2-e4.");
+  console.log("App engine sparring integration passed: selection clears and Stockfish replied to e2-e4.");
+
+  // Replay arrows must show historical positions without changing the live game.
+  const liveFen = await page.locator(".chessboard").getAttribute("data-board-position");
+  await page.locator('[data-action="engine-replay-back"]').click();
+  const previousLabel = await page.locator("#engineReplayPosition").textContent();
+  const previousFen = await page.locator(".chessboard").getAttribute("data-board-position");
+  if (!previousLabel?.includes("1 / 2")) throw new Error("Replay back did not move to ply 1 of 2: " + previousLabel);
+  if (!previousFen?.includes("4P3")) throw new Error("Replay back did not show the position after e2-e4: " + previousFen);
+  await page.locator('[data-action="engine-replay-forward"]').click();
+  const latestLabel = await page.locator("#engineReplayPosition").textContent();
+  const replayedFen = await page.locator(".chessboard").getAttribute("data-board-position");
+  if (!latestLabel?.includes("Aktuelle Stellung · 2 / 2")) throw new Error("Replay forward did not return to the live position: " + latestLabel);
+  if (replayedFen !== liveFen) throw new Error("Replay forward changed the live sparring position.");
+  console.log("App engine replay integration passed: arrows replay the same move sequence without rolling back the live game.");
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
