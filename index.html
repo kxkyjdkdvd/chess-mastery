@@ -980,7 +980,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.3.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.3.2#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineHintLines=[],engineHintFen="",engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
@@ -2020,7 +2020,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.3.1";
+const CHESS_MASTERY_RELEASE = "5.3.2";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
