@@ -43,3 +43,11 @@ Der lokale Trainingsfortschritt wird in `localStorage` unter diesen Schlüsseln 
 ## Technischer Hinweis
 
 Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Stockfish.js-Builds stammen aus dem npm-Paket `stockfish@19.0.2`.
+
+
+## Release 5.2.0 – Chess.com-Sync and mobile navigation hardening
+- Completed games are included in the archive de-duplication check, preventing older/incomplete sync records from re-importing the same games.
+- Personal error positions are de-duplicated by game ID and position index.
+- Archive scanning can now be paused even while a monthly archive is being fetched; the cursor is preserved for the next continuation.
+- The mobile navigation uses scrollable, larger touch targets instead of squeezing all nine tabs into one row.
+- Page-render exceptions are shown in the app rather than leaving an active navigation tab with blank content.
