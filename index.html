@@ -617,22 +617,30 @@ function updateSettings(key,value){settings[key]=value;saveSettings();applyAppea
 function startLesson(id){activeLesson=LESSONS[id];game=parseFen(activeLesson.fen);lessonPly=0;guided=true;selected=-1;lastMove=null;history=[];pendingPromotion=null;currentPage='lesson';render();updateNav();}
 function updateNav(){document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===currentPage));}
 function renderBoard(){
- const squares=[];const targets=selected>=0?legal(game).filter(m=>m[0]===selected).map(m=>m[1]):[];
+ const boardGame=currentPage==='engine'?engineReplayPosition():game;
+ const squares=[];
+ const targets=selected>=0?legal(boardGame).filter(m=>m[0]===selected).map(m=>m[1]):[];
  const flip=(currentPage==='tactics'&&v4Puzzle&&v4Puzzle.playerSide===-1)||(currentPage==='personal'&&cmPersonalTrainingCurrent&&cmPersonalTrainingCurrent.playerSide===-1);
+ let boardLastMove=lastMove,animationMove=currentPage==='engine'&&engineReplayIndex!==null?engineReplayAnimationMove:lastMove;
+ if(currentPage==='engine'&&engineReplayIndex!==null){
+  const shownPly=Math.max(0,Math.min(engineGameHistory.length,Number(engineReplayIndex)||0));
+  const previousMove=shownPly>0?engineGameMoves[shownPly-1]:null;
+  boardLastMove=previousMove?.uci?[ix(previousMove.uci.slice(0,2)),ix(previousMove.uci.slice(2,4))]:null;
+ }
  let animationFrom=null;
- if(boardMoveRevision!==lastAnimatedBoardRevision&&lastMove&&Number(settings.pieceAnimationMs)>0){
-  const oldPiece=main.querySelector(`[data-square="${lastMove[0]}"] .board-piece`);
-  if(oldPiece){const rect=oldPiece.getBoundingClientRect();animationFrom={to:lastMove[1],left:rect.left,top:rect.top};}
+ if(boardMoveRevision!==lastAnimatedBoardRevision&&animationMove&&Number(settings.pieceAnimationMs)>0){
+  const oldPiece=main.querySelector(`[data-square="${animationMove[0]}"] .board-piece`);
+  if(oldPiece){const rect=oldPiece.getBoundingClientRect();animationFrom={to:animationMove[1],left:rect.left,top:rect.top};}
  }
  lastAnimatedBoardRevision=boardMoveRevision;
  for(let rr=0;rr<8;rr++)for(let cc=0;cc<8;cc++){
-  const r=flip?7-rr:rr,c=flip?7-cc:cc,i=r*16+c,p=game.b[i],light=(r+c)%2===0;
-  const target=targets.includes(i),isSelected=selected===i,isLast=lastMove&&(lastMove[0]===i||lastMove[1]===i);
+  const r=flip?7-rr:rr,c=flip?7-cc:cc,i=r*16+c,p=boardGame.b[i],light=(r+c)%2===0;
+  const target=targets.includes(i),isSelected=selected===i,isLast=boardLastMove&&(boardLastMove[0]===i||boardLastMove[1]===i);
   const piece=p!=='.'?`<span class="board-piece">${renderPiece(p)}</span>`:'';
-  squares.push(`<button class="square ${light?'light':'dark'} ${isSelected?'selected':''} ${isLast?'last':''} ${target?(p==='.'?'target':'capture-target'):''}" data-square="${i}" aria-label="${sq(i)} ${p==='.'?'leer':p}">${piece}${settings.coordinates&&cc===0?`<span class="coord rank">${8-r}</span>`:''}${settings.coordinates&&rr===7?`<span class="coord file">${'abcdefgh'[c]}</span>`:''}</button>`);
+  squares.push(`<button class="square ${light?'light':'dark'} ${isSelected?'selected':''} ${isLast?'last':''} ${target?(p==='.'?'target':'capture-target') : ''}" data-square="${i}" aria-label="${sq(i)} ${p==='.'?'leer':p}">${piece}${settings.coordinates&&cc===0?`<span class="coord rank">${8-r}</span>`:''}${settings.coordinates&&rr===7?`<span class="coord file">${'abcdefgh'[c]}</span>`:''}</button>`);
  }
  if(animationFrom){const duration=Math.max(0,Math.min(1000,Number(settings.pieceAnimationMs)||0));requestAnimationFrame(()=>{const piece=main.querySelector(`[data-square="${animationFrom.to}"] .board-piece`);if(!piece||!duration)return;const rect=piece.getBoundingClientRect();piece.animate([{transform:`translate(${animationFrom.left-rect.left}px,${animationFrom.top-rect.top}px)`},{transform:'translate(0,0)'}],{duration,easing:'cubic-bezier(.16,1,.3,1)'});});}
- return `<div class="chessboard board-theme-${settings.boardTheme}" role="group" aria-label="Interaktives Schachbrett">${squares.join('')}</div>`;
+ return `<div class="chessboard board-theme-${settings.boardTheme}" data-board-position="${currentPage==='engine'?safe(fen(boardGame)):''}" role="group" aria-label="Interaktives Schachbrett">${squares.join('')}</div>`;
 }
 function renderLesson(){if(!activeLesson){setPage('academy');return;}const expected=activeLesson.lines[lessonPly];const currentStatus=status(game);const moveText=history.map((h,i)=>`<span class="move-chip">${Math.floor(i/2)+1}${i%2===0?'.':'...'} ${safe(h.san)}</span>`).join('');const progress=Math.min(100,Math.round((lessonPly/activeLesson.lines.length)*100));main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">OPENING ACADEMY · ${activeLesson.side.toUpperCase()}</div><h1 class="h1">${safe(activeLesson.title)}</h1><p class="sub">${safe(activeLesson.desc)}</p><div class="pill-line"><span class="tag">${activeLesson.level}</span><span class="tag muted">${activeLesson.time}</span><span class="tag muted">Interaktives Training</span></div></div><div class="lesson-layout"><section class="board-card"><div class="board-top"><div class="board-title">Du spielst Weiß</div><span class="tag muted">${currentStatus.text}</span></div><div class="board-frame">${renderBoard()}</div><div class="board-bottom"><span class="turn-text">Tippe eine Figur und anschließend ihr Zielfeld.</span><div class="board-controls"><button class="btn small" data-action="undo" ${history.length===0?'disabled':''}>↶ Zurück</button><button class="btn small" data-action="restart">↻ Neustart</button></div></div><div class="moves">${moveText||'<span class="turn-text">Noch keine Züge gespielt.</span>'}</div></section><aside class="lesson-info"><div class="info-card"><div class="step-label">Lektionsfortschritt · ${Math.min(lessonPly,activeLesson.lines.length)}/${activeLesson.lines.length} Halbzüge</div><div class="lesson-progress"><span style="width:${progress}%"></span></div><h3>${expected?'Dein nächster Schritt':'Lektion abgeschlossen'}</h3><p id="explanation">${safe(game.lastExplanation||'Finde den ersten Zug der Eröffnung. Denke kurz nach, bevor du ziehst.')}</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn small primary" data-action="hint" ${!expected||!guided?'disabled':''}>Hinweis anzeigen</button><button class="btn small" data-action="show-plan">Plan ansehen</button></div></div><div class="info-card"><h3>Worum geht es in dieser Eröffnung?</h3><p>${safe(activeLesson.tips[0])}</p></div><div class="info-card"><h3>Deine Lernziele</h3><p>${safe(activeLesson.tips[1])}</p></div><div class="notice" id="lessonNotice">${guided?'Die geführte Linie zeigt eine typische Beispielvariante. Andere legale Züge sind erlaubt und wechseln ins freie Spiel.':'Freies Spiel: Du kannst alle legalen Züge ausprobieren. Starte neu, um die geführte Lektion erneut zu spielen.'}</div></aside></div>`;}
 function updateLessonMessage(message,kind=''){const el=document.getElementById('lessonNotice');if(el){el.className='notice'+(kind?' '+kind:'');el.textContent=message;}const ex=document.getElementById('explanation');if(ex)ex.textContent=message;}
