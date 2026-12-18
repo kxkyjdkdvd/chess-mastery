@@ -575,7 +575,7 @@ function masteryCurrentWeek(){
  return {...weeks[Math.floor(days/7)],day:days%7+1,after:false};
 }
 function masteryRecentTrend(){
- const games=(cmChessComState().games||[]).filter(g=>(g.movesAnalyzed||0)>=5&&Number.isFinite(Number(g.averageLoss))).sort((a,b)=>Number(b.date||0)-Number(a.date||0));
+ const games=(cmChessComState().games||[]).filter(g=>(g.movesAnalyzed||0)>=5&&Number.isFinite(Number(g.averageLoss))).sort((a,b)=>{const time=x=>{const parsed=Date.parse(x.date||'');return Number.isFinite(parsed)?parsed:(Number(x.date)||0);};return time(b)-time(a);});
  if(games.length<6)return {value:'—',label:'Trend ab sechs ausreichend analysierten Partien'};
  const average=list=>{const moves=list.reduce((n,g)=>n+(g.movesAnalyzed||0),0);return moves?list.reduce((n,g)=>n+(Number(g.averageLoss)||0)*(g.movesAnalyzed||0),0)/moves:0;};
  const recent=average(games.slice(0,3)),previous=average(games.slice(3,6)),change=previous-recent;
@@ -806,7 +806,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.0.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.1.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
@@ -1804,7 +1804,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.0.0";
+const CHESS_MASTERY_RELEASE = "5.1.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
