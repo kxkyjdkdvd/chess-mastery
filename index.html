@@ -225,6 +225,7 @@ body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),r
     <aside class="sidebar" aria-label="Hauptnavigation">
       <div class="nav-label">LERNEN</div>
       <button class="nav-btn active" data-page="home"><span class="nav-ico">⌂</span>Dashboard</button>
+      <button class="nav-btn" data-page="mastery"><span class="nav-ico">✦</span>Master Path</button>
       <button class="nav-btn" data-page="academy"><span class="nav-ico">♜</span>Opening Academy</button>
       <button class="nav-btn" data-page="memory"><span class="nav-ico">◷</span>Memory Engine</button>
       <button class="nav-btn" data-page="games"><span class="nav-ico">⌁</span>Partieprofil</button>
@@ -241,6 +242,7 @@ body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),r
   </div>
   <nav class="mobile-nav" aria-label="Mobile Navigation">
     <button class="nav-btn active" data-page="home"><span class="nav-ico">⌂</span>Start</button>
+    <button class="nav-btn" data-page="mastery"><span class="nav-ico">✦</span>Master</button>
     <button class="nav-btn" data-page="academy"><span class="nav-ico">♜</span>Academy</button>
     <button class="nav-btn" data-page="memory"><span class="nav-ico">◷</span>Memory</button>
     <button class="nav-btn" data-page="tactics"><span class="nav-ico">✣</span>Taktik</button>
@@ -576,7 +578,7 @@ function setPage(page){
   }
 }
 function navButtons(){return `<button class="back-link" data-action="back-home">← Zurück zum Dashboard</button>`;}
-function render(){if(currentPage==='home')renderHome();else if(currentPage==='academy')renderAcademy();else if(currentPage==='opening-detail')renderOpeningDetail();else if(currentPage==='v2lesson')renderV2Lesson();else if(currentPage==='settings')renderSettings();else if(currentPage==='lesson')renderLesson();else if(currentPage==='memory')renderMemory();else if(currentPage==='tactics')renderTactics();else if(currentPage==='progress')renderProgress();else if(currentPage==='play')renderPlay();else if(currentPage==='engine')renderEngine();else if(currentPage==='analysis')renderAnalysis();else if(currentPage==='games')renderChessComPage();else if(currentPage==='personal')renderPersonalTraining();}
+function render(){if(currentPage==='home')renderHome();else if(currentPage==='mastery')renderMastery();else if(currentPage==='academy')renderAcademy();else if(currentPage==='opening-detail')renderOpeningDetail();else if(currentPage==='v2lesson')renderV2Lesson();else if(currentPage==='settings')renderSettings();else if(currentPage==='lesson')renderLesson();else if(currentPage==='memory')renderMemory();else if(currentPage==='tactics')renderTactics();else if(currentPage==='progress')renderProgress();else if(currentPage==='play')renderPlay();else if(currentPage==='engine')renderEngine();else if(currentPage==='analysis')renderAnalysis();else if(currentPage==='games')renderChessComPage();else if(currentPage==='personal')renderPersonalTraining();}
 function renderHome(){
   const completed=OPENING_LIBRARY.reduce((sum,op)=>sum+op.variations.reduce((n,v)=>n+(v2IsDone(op,v,1)?1:0)+(v2IsDone(op,v,-1)?1:0),0),0);
   const due=dueReview().length;
@@ -607,6 +609,7 @@ function renderHome(){
     <section class="cm-focus-card"><div><div class="eyebrow">EMPFEHLUNG</div><strong>${safe(recommendation.title)}</strong><p>${safe(recommendation.text)}</p></div><button class="btn primary" data-page="${recommendation.action}">${safe(recommendation.button)}</button></section>
     <div class="section-head"><div><div class="section-title">Deine Trainingsbereiche</div><div class="section-desc">Wähle, woran du heute arbeiten möchtest.</div></div></div>
     <div class="grid two">
+      <article class="card interactive" data-page="mastery"><div class="card-icon">✦</div><h3>Master Path</h3><p>Dein täglicher, adaptiver Trainingsplan: erkennen, rechnen, spielen und aus Fehlern lernen.</p><div class="card-foot"><span>25 Minuten fokussiert trainieren</span><span>→</span></div></article>
       <article class="card interactive" data-action="open-academy"><div class="card-icon">♜</div><h3>Eröffnungen</h3><p>Baue ein verlässliches Repertoire auf und verstehe die Pläne hinter den Zügen.</p><div class="card-foot"><span>${completed}/${OPENING_LIBRARY.reduce((n,x)=>n+x.variations.length*2,0)} Farb-Varianten gemeistert</span><span>→</span></div></article>
       <article class="card interactive" data-action="open-tactics"><div class="card-icon">✣</div><h3>Taktiktraining</h3><p>Trainiere Berechnung, Figurenkoordination und das Erkennen taktischer Chancen.</p><div class="card-foot"><span>Aufgaben und Muster</span><span>→</span></div></article>
       <article class="card interactive" data-action="open-memory"><div class="card-icon">◷</div><h3>Wiederholung</h3><p>Festige bereits gelernte Varianten mit zeitlich passenden Wiederholungen.</p><div class="card-foot"><span>${due} Wiederholungen fällig</span><span>→</span></div></article>
