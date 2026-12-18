@@ -975,33 +975,6 @@ document.addEventListener('pointercancel',event=>{
  const drag=boardPointerDrag;if(drag?.pointerId!==event.pointerId)return;
  boardPointerDrag=null;boardDragReturn(drag);
 });
-eAnimationSpeed'){settings.pieceAnimationMs=Math.max(80,Math.min(1000,Number(e.target.value)||220));saveSettings();}});
-let boardPointerDrag=null,boardIgnoredClick=null;
-document.addEventListener('pointerdown',event=>{
- const square=event.target?.closest?.('[data-square]');
- if(!square||event.button!==0||!game||pendingPromotion||status(game).done)return;
- if(currentPage==='engine'&&(engineBusy||engineReplayIndex!==null||enginePendingMove||game.t!==enginePlayerSide))return;
- const from=Number(square.dataset.square);
- if(side(game.b[from])!==game.t)return;
- boardPointerDrag={from,pointerId:event.pointerId,x:event.clientX,y:event.clientY};
-});
-document.addEventListener('pointerup',event=>{
- const drag=boardPointerDrag;if(!drag||drag.pointerId!==event.pointerId)return;
- boardPointerDrag=null;
- const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
- if(Math.hypot(dx,dy)<8)return;
- const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('[data-square]');
- if(!target){boardIgnoredClick={from:drag.from,to:-1,time:Date.now()};return;}
- const to=Number(target.dataset.square);
- boardIgnoredClick={from:drag.from,to,time:Date.now()};
- event.preventDefault();
- const move=legal(game).find(m=>m[0]===drag.from&&m[1]===to);
- if(!move)return;
- selected=-1;
- boardClick(drag.from);
- boardClick(to);
-});
-document.addEventListener('pointercancel',event=>{if(boardPointerDrag?.pointerId===event.pointerId)boardPointerDrag=null;});
 document.addEventListener('click',e=>{const ignoredSquare=e.target?.closest?.('[data-square]');if(boardIgnoredClick&&Date.now()-boardIgnoredClick.time<800&&ignoredSquare&&[boardIgnoredClick.from,boardIgnoredClick.to].includes(Number(ignoredSquare.dataset.square))){boardIgnoredClick=null;return;}if(boardIgnoredClick&&Date.now()-boardIgnoredClick.time>=800)boardIgnoredClick=null;const nav=e.target.closest('[data-page]');if(nav){setPage(nav.dataset.page);return;}const square=e.target.closest('[data-square]');if(square){boardClick(Number(square.dataset.square));return;}const promotion=e.target.closest('[data-promotion]');if(promotion&&pendingPromotion){const m=pendingPromotion.find(x=>x[2]===promotion.dataset.promotion);if(m){if(currentPage==='personal')cmPersonalTrainingMakeMove(m);else if(currentPage==='tactics')v4AttemptPuzzleMove(m);else if(currentPage==='v2lesson')v2MoveSelected(m);else if(currentPage==='engine'){pendingPromotion=null;engineQueueMove(m);}else moveSelected(m);}return;}const quiz=e.target.closest('[data-quiz]');if(quiz&&!quizRevealed){quizChoice=Number(quiz.dataset.quiz);document.querySelectorAll('[data-quiz]').forEach(b=>b.classList.toggle('selected',b===quiz));const checkButton=document.querySelector('[data-action="reveal-quiz"]');if(checkButton)checkButton.disabled=false;return;}const grade=e.target.closest('[data-grade]');if(grade){gradeQuiz(grade.dataset.grade);return;}const action=e.target.closest('[data-action]');if(action){handleAction(action);return;}
   const select=e.target.closest('[data-v3-setting]');if(select){if(select.dataset.v3Setting==='strength')engineStrength=Number(select.value);if(select.dataset.v3Setting==='style')engineStyle=select.value;if(select.dataset.v3Setting==='color')enginePlayerSide=Number(select.value);}});
 function exportData(){const blob=new Blob([JSON.stringify({app:'CHESS MASTERY',version:4,exportedAt:new Date().toISOString(),data,settings},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='chess-mastery-fortschritt.json';a.click();URL.revokeObjectURL(url);toast('Export vorbereitet.');}
