@@ -844,7 +844,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.2.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.2.2#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
@@ -1381,6 +1381,15 @@ function cmChessComCurrentLabel(){
 function cmNormalizeSan(token){
   return String(token||"").replace(/^\d+\.(?:\.\.)?/,"").replace(/^0-0-0/i,"O-O-O").replace(/^0-0/i,"O-O").replace(/[!?]+$/,"").replace(/[+#]+$/,"").replace(/e\.p\.?$/i,"").trim();
 }
+function cmPersonalMoveMatchesCandidate(position,move,item){
+ const playedUci=uci(move).toLowerCase();
+ const candidateUci=String(item?.bestMoveUci||"").trim().toLowerCase();
+ const playedSan=cmNormalizeSan(san(position,move));
+ const candidateSan=cmNormalizeSan(item?.bestMove||"");
+ // SAN comes from the same original position. It is the reliable fallback when
+ // a legacy record contains a stale or mismatched UCI for the displayed move.
+ return !!((candidateSan&&playedSan===candidateSan)||(candidateUci&&playedUci===candidateUci));
+}
 function cmPgnTokens(pgn){
   const headers={};
   String(pgn||"").replace(/^\s*\[([A-Za-z0-9_]+)\s+"((?:\\.|[^"])*)"\]\s*$/gm,(all,key,value)=>{headers[key]=value.replace(/\\(["\\])/g,"$1");return "";});
@@ -1759,8 +1768,7 @@ function cmPersonalTrainingMakeMove(m){
  cmPersonalTrainingAppendPosition(afterFen,[m[0],m[1]],'Dein Zug: '+playedSan);
  game=after;lastMove=[m[0],m[1]];boardMoveRevision++;selected=-1;pendingPromotion=null;
  const original=parseFen(item.beforeFen);
- const best=legal(original).find(x=>uci(x)===item.bestMoveUci)||legal(original).find(x=>cmNormalizeSan(san(original,x))===cmNormalizeSan(item.bestMove));
- const isBest=!!best&&uci(best)===playedUci;
+ const isBest=cmPersonalMoveMatchesCandidate(original,m,item);
  if(isBest){
   const review=cmRecordPersonalResult(true);
   cmPersonalTrainingStatus='answered';
@@ -1852,7 +1860,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.2.1";
+const CHESS_MASTERY_RELEASE = "5.2.2";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
