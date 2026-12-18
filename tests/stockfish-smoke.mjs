@@ -86,6 +86,18 @@ try {
   if (appCheck.release !== release) {
     throw new Error("Visible app version does not match release " + release + ": " + JSON.stringify(appCheck));
   }
+  const mateCandidateMatch = await page.evaluate(() => {
+    const position = parseFen("8/8/8/2K1k3/8/8/3Q4/5R2 w - - 0 1");
+    const mate = legal(position).find(move => uci(move) === "d2e3");
+    const alternateLegalMove = legal(position).find(move => uci(move) === "d2d3");
+    return {
+      san: mate ? san(position, mate) : null,
+      recognizedDespiteStaleUci: !!mate && cmPersonalMoveMatchesCandidate(position, mate, { bestMove: "Qe3#", bestMoveUci: alternateLegalMove ? uci(alternateLegalMove) : "a1a2" })
+    };
+  });
+  if (mateCandidateMatch.san !== "Qe3#" || !mateCandidateMatch.recognizedDespiteStaleUci) {
+    throw new Error("Personal training incorrectly rejected the matching mating move: " + JSON.stringify(mateCandidateMatch));
+  }
   const legacyMigration = await page.evaluate(() => {
     const legacy = { v4: { chessCom: { games: [{ id: "preserve-me" }] } } };
     const migrated = cmEnsureV5Data(legacy);
@@ -99,6 +111,7 @@ try {
   if (!legacyMigration.hasDaily || !legacyMigration.coachDefault || !legacyMigration.legacyGamesPreserved || !legacyMigration.existingCounterPreserved) {
     throw new Error("V5 legacy-profile migration failed: " + JSON.stringify(legacyMigration));
   }
+  console.log("Personal training mate recognition passed: Qe3# is accepted from SAN even when a legacy UCI field is inconsistent.");
   if (pageErrors.length) {
     throw new Error("Uncaught app runtime errors: " + pageErrors.join(" | "));
   }
