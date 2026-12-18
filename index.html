@@ -1444,7 +1444,8 @@ function cmPersonalErrors(gameId=null){
 }
 function cmStartPersonalTraining(gameId=null,errorIndex=null){
  if(cmChessComAnalysisRunning)cmPauseChessComAnalysis();
- const allItems=cmPersonalErrors(gameId);\n const dueItems=allItems.filter(e=>Number(e.review?.due||0)<=Date.now());\n cmPersonalTrainingQueue=(gameId===null&&dueItems.length)?dueItems:allItems;
+ const allItems=cmPersonalErrors(gameId);
+ const dueItems=allItems.filter(e=>Number(e.review?.due||0)<=Date.now());\n cmPersonalTrainingQueue=(gameId===null&&dueItems.length)?dueItems:allItems;
  if(errorIndex!==null){const wanted=cmPersonalTrainingQueue.findIndex(e=>String(e.gameId)===String(gameId)&&Number(e.errorIndex)===Number(errorIndex));cmPersonalTrainingIndex=wanted>=0?wanted:0;}else cmPersonalTrainingIndex=0;
  if(!cmPersonalTrainingQueue.length){toast('Noch keine gespeicherten Fehlerstellungen vorhanden. Synchronisiere zuerst deine Chess.com-Partien.');return;}
  cmLoadPersonalTrainingItem();setPage('personal');
@@ -1489,7 +1490,8 @@ function renderChessComPage(){
   const games=state.games||[],pending=state.pendingGames||[];
   const avg=(stats.movesAnalyzed||0)?((games.reduce((n,g)=>n+(g.averageLoss||0)*(g.movesAnalyzed||0),0)/Math.max(1,games.reduce((n,g)=>n+(g.movesAnalyzed||0),0))).toFixed(2)):"—";
   const last=state.lastSyncAt?new Date(state.lastSyncAt).toLocaleString("de-DE"):"Noch nicht synchronisiert";
-  const allErrors=games.flatMap(g=>(g.errors||[]).map((e,index)=>({...e,gameId:g.id,errorIndex:index,opponent:g.opponent,date:g.date,url:g.url}))).sort((a,b)=>b.loss-a.loss);\n  const personalErrors=cmPersonalErrors(),duePersonal=personalErrors.filter(e=>Number(e.review?.due||0)<=Date.now()).length,masteredPersonal=personalErrors.filter(e=>Number(e.review?.stage||0)>=5).length;
+  const allErrors=games.flatMap(g=>(g.errors||[]).map((e,index)=>({...e,gameId:g.id,errorIndex:index,opponent:g.opponent,date:g.date,url:g.url}))).sort((a,b)=>b.loss-a.loss);
+  const personalErrors=cmPersonalErrors(),duePersonal=personalErrors.filter(e=>Number(e.review?.due||0)<=Date.now()).length,masteredPersonal=personalErrors.filter(e=>Number(e.review?.stage||0)>=5).length;
   const errorRows=allErrors.slice(0,12).map(e=>'<div class="cc-error-row"><div><strong>'+safe(e.kind)+' · '+safe(e.playedMove||e.san||"Zug")+' '+(e.bestMove?'→ '+safe(e.bestMove):'')+'</strong><small>'+safe(e.opponent)+' · '+safe(new Date(e.date).toLocaleDateString("de-DE"))+' · '+safe(cmPhaseLabel(e.phase))+' · Halbzug '+e.ply+'</small><button class="btn small" style="margin-top:7px" data-action="cc-personal-error" data-game-id="'+safe(e.gameId)+'" data-error-index="'+e.errorIndex+'">Diese Stellung ansehen</button></div><span class="cc-error-loss">−'+Number(e.loss||0).toFixed(2)+'</span></div>').join("");
   const gameRows=games.slice(0,8).map(g=>'<div class="cc-game-row"><div class="cc-game-main"><strong>'+safe(g.opponent)+'</strong><span>'+safe(new Date(g.date).toLocaleDateString("de-DE"))+' · '+safe(g.color)+' · '+safe(g.timeClass)+'</span><button class="btn small" style="margin-top:7px" data-action="cc-personal-game" data-game-id="'+safe(g.id)+'" '+(!(g.errors||[]).length?'disabled':'')+'>Fehler aus dieser Partie trainieren ('+(g.errors||[]).length+')</button></div><div class="cc-game-score"><b>'+g.movesAnalyzed+'</b><small>Züge</small></div><div class="cc-game-score"><b>'+g.blunders+'</b><small>grobe Fehler</small></div></div>').join("");
   const phaseNames=["opening","middlegame","endgame"];
