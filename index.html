@@ -530,13 +530,23 @@ if(!data.v4.chessCom.trainingReviews||typeof data.v4.chessCom.trainingReviews!==
 data.v4.chessCom.stats.phases={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats.phases)),...(data.v4.chessCom?.stats?.phases||{})};
 /* V5 mastery layer: additive migration only. Existing V1–V4 learning data remains untouched. */
 const V5_DEFAULTS={coachMode:true,coachMoves:0,personalReviews:0,puzzlesSolved:0,gameReviews:0,memoryReviews:0,activeDays:0,lastActiveDate:null,streak:0,startedAt:Date.now(),daily:{}};
-if(!data.v5||typeof data.v5!=='object')data.v5={};
-for(const [k,v] of Object.entries(V5_DEFAULTS)){if(data.v5[k]===undefined)data.v5[k]=v&&typeof v==='object'?JSON.parse(JSON.stringify(v)):v;}
-if(!data.v5.daily||typeof data.v5.daily!=='object')data.v5.daily={};
+/* Idempotent migration: run after every local/cloud profile replacement as old
+   Supabase profiles may predate V5. Existing V5 values are always preserved. */
+function cmEnsureV5Data(target=data){
+ if(!target||typeof target!=='object'||Array.isArray(target))target={};
+ if(!target.v5||typeof target.v5!=='object'||Array.isArray(target.v5))target.v5={};
+ for(const [key,value] of Object.entries(V5_DEFAULTS)){
+  if(target.v5[key]===undefined)target.v5[key]=value&&typeof value==='object'?JSON.parse(JSON.stringify(value)):value;
+ }
+ if(!target.v5.daily||typeof target.v5.daily!=='object'||Array.isArray(target.v5.daily))target.v5.daily={};
+ return target;
+}
+data=cmEnsureV5Data(data);
 function masteryDayKey(date=new Date()){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
-function masteryToday(){const key=masteryDayKey();if(!data.v5.daily[key])data.v5.daily[key]={done:{},counts:{}};if(!data.v5.daily[key].done)data.v5.daily[key].done={};if(!data.v5.daily[key].counts)data.v5.daily[key].counts={};return data.v5.daily[key];}
+function masteryToday(){cmEnsureV5Data();const key=masteryDayKey();if(!data.v5.daily[key])data.v5.daily[key]={done:{},counts:{}};if(!data.v5.daily[key].done)data.v5.daily[key].done={};if(!data.v5.daily[key].counts)data.v5.daily[key].counts={};return data.v5.daily[key];}
 function masteryMarkDone(id){const today=masteryToday();today.done[id]=true;today.completedAt=today.completedAt||Date.now();}
 function masteryRecord(kind){
+ cmEnsureV5Data();
  const v=data.v5,today=masteryToday();today.counts[kind]=(today.counts[kind]||0)+1;
  const date=masteryDayKey();
  if(v.lastActiveDate!==date){
@@ -553,6 +563,7 @@ function masteryRecord(kind){
  saveData();
 }
 function masteryWeakness(){
+ cmEnsureV5Data();
  const errors=cmPersonalErrors(),phaseNames={opening:'Eröffnung',middlegame:'Mittelspiel',endgame:'Endspiel'};
  const phaseStats={};
  for(const e of errors){const key=e.phase||'middlegame';if(!phaseStats[key])phaseStats[key]={n:0,loss:0};phaseStats[key].n++;phaseStats[key].loss+=Number(e.loss)||0;}
@@ -565,6 +576,7 @@ function masteryWeakness(){
  return {title:'Grundlagen: Figuren sicher halten',detail:'Bis genug eigene Partiedaten vorliegen, liegt der Schwerpunkt auf Drohungen, ungedeckten Figuren, einfachen Taktiken und Königssicherheit.'};
 }
 function masteryCurrentWeek(){
+ cmEnsureV5Data();
  const days=Math.max(0,Math.floor((Date.now()-Number(data.v5.startedAt||Date.now()))/86400000));
  const weeks=[
   {number:1,title:'Figurensicherheit und Blunder-Schutz',goal:'Du übersiehst seltener, was der Gegner gerade angreift. Prüfe vor jedem Zug angegriffene und ungedeckte Figuren, Schachs und direkte Drohungen.',focus:'Nach jedem gegnerischen Zug: Was hat sich verändert? Welche Figur hängt? Was droht konkret?',page:'engine'},
@@ -583,6 +595,7 @@ function masteryRecentTrend(){
  return {value:(change>0?'+':'')+change.toFixed(2),label:change>=.05?'Weniger Bewertungsverlust als in den drei Partien davor':change<=-.05?'Mehr Bewertungsverlust als in den drei Partien davor':'Im Vergleich zu den drei vorherigen Partien ähnlich',recent:recent.toFixed(2),previous:previous.toFixed(2)};
 }
 function masteryPlan(){
+ cmEnsureV5Data();
  const today=masteryToday(),personal=cmPersonalErrors(),duePersonal=personal.filter(e=>Number(e.review?.due||0)<=Date.now()).length,dueCards=dueReview().length;
  const chess=cmChessComState(),pending=(chess.pendingGames||[]).length;
  return [
@@ -599,6 +612,7 @@ function masteryStartTask(id){
  if(id==='games'){setPage('games');if(cmChessComState().pendingGames.length&&cmUser&&cmCloudReady)cmResumeChessComAnalysis();return;}
 }
 function renderMastery(){
+ cmEnsureV5Data();
  const plan=masteryPlan(),done=plan.filter(x=>x.done).length,weak=masteryWeakness(),v=data.v5,week=masteryCurrentWeek(),trend=masteryRecentTrend();
  const percent=Math.round(done/plan.length*100),daily=masteryToday(),streak=v.streak||0,coachMoves=v.coachMoves||0;
  main.innerHTML=navButtons()+`
@@ -830,7 +844,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.2.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.2.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
@@ -1191,7 +1205,7 @@ function cmLoadSupabaseLibrary(){
 const cmAccountButton=document.getElementById("cmAccountButton"),cmBackdrop=document.getElementById("cmAuthBackdrop"),cmAuthStatus=document.getElementById("cmAuthStatus");
 function cmStatus(m){if(cmAuthStatus)cmAuthStatus.textContent=m;}
 function cmUpdateAccountButton(){if(cmAccountButton)cmAccountButton.textContent=cmUser?(cmUser.email||"Konto"):"Anmelden";}
-function cmDefaultData(){const d={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS))};for(const c of V4_TACTIC_CARDS)d.review[c.id]={stage:0,due:Date.now(),last:null,lastResult:null};return d;}
+function cmDefaultData(){const d={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS)),v5:JSON.parse(JSON.stringify(V5_DEFAULTS))};for(const c of V4_TACTIC_CARDS)d.review[c.id]={stage:0,due:Date.now(),last:null,lastResult:null};return d;}
 function cmBackupLocal(dataKey=cmDataStorageKey,settingsKey=cmSettingsStorageKey){try{localStorage.setItem("chess-mastery-local-backup-"+encodeURIComponent(dataKey),JSON.stringify({data:JSON.parse(localStorage.getItem(dataKey)||"{}"),settings:JSON.parse(localStorage.getItem(settingsKey)||"{}"),savedAt:new Date().toISOString()}));}catch(e){console.warn(e);}}
 async function cmSaveCloudNow(){if(!cmSupabase||!cmUser||!cmCloudReady)return;const {error}=await cmSupabase.from("user_training_data").upsert({user_id:cmUser.id,training_data:data,settings:settings},{onConflict:"user_id"});if(error){console.error(error);cmStatus("Cloud-Speicherung fehlgeschlagen: "+error.message);}else cmStatus("Synchronisiert · "+new Date().toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}));}
 function cmQueueCloudSave(){if(!cmSupabase||!cmUser||!cmCloudReady)return;clearTimeout(cmSyncTimer);cmSyncTimer=setTimeout(()=>cmSaveCloudNow(),1000);}
@@ -1210,7 +1224,8 @@ async function cmHandleAuth(user){
   if(!cmUser){
     clearTimeout(cmSyncTimer);
     cmDataStorageKey=STORE;cmSettingsStorageKey=SETTINGS_STORE;
-    data=loadData(STORE);settings=loadSettings(SETTINGS_STORE);
+    data=cmEnsureV5Data(loadData(STORE));settings=loadSettings(SETTINGS_STORE);
+    engineCoachMode=data.v5.coachMode!==false;
     applyAppearance();render();
     cmStatus("Abgemeldet. Die lokalen Trainingsdaten dieses Geräts bleiben getrennt gespeichert.");
     return;
@@ -1225,17 +1240,19 @@ async function cmHandleAuth(user){
     cmDataStorageKey=accountDataKey;cmSettingsStorageKey=accountSettingsKey;
     if(row){
       const defaults=cmDefaultData();
-      data={...defaults,...(row.training_data||{}),v2Done:(row.training_data||{}).v2Done||{},v4:{...defaults.v4,...((row.training_data||{}).v4||{})}};
+      data=cmEnsureV5Data({...defaults,...(row.training_data||{}),v2Done:(row.training_data||{}).v2Done||{},v4:{...defaults.v4,...((row.training_data||{}).v4||{})}});
       settings={pieceSet:"classic",boardTheme:"green",coordinates:true,chessComUsername:"",...loadSettings(accountSettingsKey),...(row.settings||{})};
     }else{
       const importLocal=confirm("Für dieses Konto gibt es noch keine Trainingsdaten. Möchtest du deine bisherigen lokalen Lernstände in dieses Konto übernehmen?\n\nOK = übernehmen · Abbrechen = mit einem leeren Profil starten");
       if(importLocal){
-        data=loadData(STORE);settings=loadSettings(SETTINGS_STORE);
+        data=cmEnsureV5Data(loadData(STORE));settings=loadSettings(SETTINGS_STORE);
       }else{
         data=cmDefaultData();settings={pieceSet:"classic",boardTheme:"green",coordinates:true,chessComUsername:""};
       }
     }
     cmApplyPendingChessComUsername();
+    data=cmEnsureV5Data(data);
+    engineCoachMode=data.v5.coachMode!==false;
     if(!data.v4)data.v4=JSON.parse(JSON.stringify(V4_DEFAULTS));
     data.v4.chessCom={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom)),...(data.v4.chessCom||{})};
     data.v4.chessCom.stats={...JSON.parse(JSON.stringify(V4_DEFAULTS.chessCom.stats)),...(data.v4.chessCom.stats||{})};
@@ -1835,7 +1852,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.2.0";
+const CHESS_MASTERY_RELEASE = "5.2.1";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
