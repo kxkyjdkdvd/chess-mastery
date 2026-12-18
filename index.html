@@ -104,6 +104,7 @@
     .engine-hint-copy small{font-size:10px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
     .engine-hint-note{font-size:10px;line-height:1.5;color:var(--muted);margin:9px 2px 0}
     .engine-hint-wait{font-size:11px;line-height:1.55;color:var(--muted);padding:10px;border:1px dashed #3b4b3b;border-radius:10px}
+    .cm-piece-flight{position:fixed;z-index:10050;display:grid;place-items:center;pointer-events:none;will-change:transform;transform-origin:top left;overflow:visible}
     .v3-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
     .v3-stat{background:#ffffff06;border:1px solid var(--line);border-radius:12px;padding:11px}.v3-stat b{display:block;font-size:18px}.v3-stat span{font-size:10px;color:var(--muted)}
     .v3-bar{height:8px;border-radius:20px;background:#29342a;overflow:hidden;margin:8px 0}.v3-bar span{display:block;height:100%;background:var(--green);width:0}
@@ -546,7 +547,7 @@ const PIECE_SET_INFO={classic:{name:'Klassisch',desc:'Traditionelle, helle und d
 const BOARD_THEME_INFO={green:{name:'Turniergrün',desc:'Klassischer Schachbrett-Look'},blue:{name:'Kühles Blau',desc:'Blaugraue Felder'},walnut:{name:'Walnuss',desc:'Warme Holzfarben'},slate:{name:'Schiefer',desc:'Zurückhaltende Grautöne'}};
 const SETTINGS_STORE='chess-mastery-settings-v2';
 let cmSettingsStorageKey=SETTINGS_STORE;
-function loadSettings(storageKey=SETTINGS_STORE){try{const loaded={pieceSet:'classic',boardTheme:'green',coordinates:true,chessComUsername:'',pieceAnimationMs:220,...JSON.parse(localStorage.getItem(storageKey)||'{}')};const ms=Number(loaded.pieceAnimationMs);loaded.pieceAnimationMs=Number.isFinite(ms)?Math.max(0,Math.min(1000,ms)):220;return loaded;}catch(e){return{pieceSet:'classic',boardTheme:'green',coordinates:true,chessComUsername:'',pieceAnimationMs:220};}}
+function loadSettings(storageKey=SETTINGS_STORE){try{const loaded={pieceSet:'classic',boardTheme:'green',coordinates:true,chessComUsername:'',pieceAnimationMs:220,...JSON.parse(localStorage.getItem(storageKey)||'{}')};const ms=Number(loaded.pieceAnimationMs);loaded.pieceAnimationMs=Number.isFinite(ms)?Math.max(80,Math.min(1000,ms)):220;return loaded;}catch(e){return{pieceSet:'classic',boardTheme:'green',coordinates:true,chessComUsername:'',pieceAnimationMs:220};}}
 let settings=loadSettings();
 function saveSettings(){try{localStorage.setItem(cmSettingsStorageKey,JSON.stringify(settings));cmQueueCloudSave();}catch(e){toast('Einstellungen konnten nicht lokal gespeichert werden.');}}
 function applyAppearance(){document.documentElement.dataset.boardTheme=settings.boardTheme;}
@@ -682,13 +683,14 @@ for(const card of V4_TACTIC_CARDS){if(!data.review[card.id])data.review[card.id]
 
 function saveData(){try{localStorage.setItem(cmDataStorageKey,JSON.stringify(data));cmQueueCloudSave();}catch(e){toast('Lokales Speichern ist in diesem Browser eingeschränkt.');}}
 let currentPage='home',activeLesson=null,game=null,lessonPly=0,guided=true,selected=-1,lastMove=null,history=[],pendingPromotion=null,quizIndex=0,quizChoice=null,quizRevealed=false,activeFilter='Alle';
-let boardMoveRevision=0,lastAnimatedBoardRevision=0,lastMateAnimationKey='';
+let boardMoveRevision=0,lastAnimatedBoardRevision=0,lastMateAnimationKey='',boardActiveFlight=null,boardSuppressNextAnimation=false;
 let cmPersonalTrainingQueue=[],cmPersonalTrainingIndex=0,cmPersonalTrainingCurrent=null,cmPersonalTrainingStatus='prompt',cmPersonalTrainingMessage='',cmPersonalTrainingRecorded=false,cmPersonalTrainingHistory=[],cmPersonalTrainingStep=0;
 let activeOpeningV2=null,activeVariationV2=null,v2PlayerSide=1,v2Ply=0,v2Guided=true,v2History=[];
 const main=document.getElementById('mainContent');
 function toast(msg){const root=document.getElementById('toastRoot');root.innerHTML='<div class="toast"></div>';root.firstChild.textContent=msg;setTimeout(()=>{root.innerHTML='';},2400);}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setPage(page){
+  if(currentPage!==page){clearBoardMoveFlight();if(boardPointerDrag){boardDragRestore(boardPointerDrag);boardPointerDrag=null;}}
   if(currentPage!==page&&document.body.classList.contains('board-fullscreen-mode')){document.body.classList.remove('board-fullscreen-mode');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
   if(page==='memory'&&currentPage!=='memory'){quizChoice=null;quizRevealed=false;}
   currentPage=page;
@@ -825,11 +827,29 @@ function renderV2Lesson(){
 function renderSettings(){
  const setOptions=Object.entries(PIECE_SET_INFO).map(([id,x])=>`<button class="settings-option ${settings.pieceSet===id?'active':''}" data-action="piece-set" data-value="${id}"><span class="option-preview"><span class="piece-sample">${id==='minimal'?'K D T':id==='filled'||id==='bold'?'♚ ♛ ♜':'♔ ♕ ♖'}</span></span><span class="option-copy"><strong>${x.name}</strong><small>${x.desc}</small></span></button>`).join('');
  const boardOptions=Object.entries(BOARD_THEME_INFO).map(([id,x])=>`<button class="settings-option ${settings.boardTheme===id?'active':''}" data-action="board-theme" data-value="${id}"><span class="option-preview"><span class="settings-preview-board ${id}"><span>♙</span><span>♟</span><span>♘</span><span>♞</span></span></span><span class="option-copy"><strong>${x.name}</strong><small>${x.desc}</small></span></button>`).join('');
- main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">PERSÖNLICHE EINSTELLUNGEN</div><h1 class="h1">Dein Schachbrett.</h1><p class="sub">Passe die Figuren und das Brett an deinen Geschmack an. Die Auswahl wird auf diesem Gerät gespeichert und gilt für alle Trainingsbereiche.</p></div><section class="settings-section"><div class="section-title">Figurendesign</div><div class="section-desc">Wähle deinen bevorzugten Figurensatz.</div><div class="settings-options">${setOptions}</div></section><section class="settings-section"><div class="section-title">Brettfarben</div><div class="section-desc">Ändere die Farben der hellen und dunklen Felder.</div><div class="settings-options">${boardOptions}</div></section><section class="settings-section"><div class="section-title">Brettanzeige</div><div class="setting-toggle"><span>Koordinaten am Schachbrett anzeigen</span><button class="toggle-pill ${settings.coordinates?'on':''}" data-action="toggle-coordinates">${settings.coordinates?'AN':'AUS'}</button></div></section><section class="settings-section"><div class="section-title">Figurenbewegung</div><div class="section-desc">Wie bei Chess.com gleiten die Figuren von Feld zu Feld. Stelle das Tempo selbst ein; es gilt für deine Züge und die Stockfish-Varianten.</div><div class="cm-animation-control"><label for="pieceAnimationSpeed">Bewegungstempo</label><strong id="pieceAnimationValue">${settings.pieceAnimationMs===0?'Sofort':settings.pieceAnimationMs+' ms'}</strong></div><input id="pieceAnimationSpeed" class="cm-range" type="range" min="0" max="1000" step="25" value="${settings.pieceAnimationMs}" aria-label="Animationsdauer in Millisekunden"><div class="cm-range-labels"><span>0 ms · sofort</span><span>1.000 ms · 1 Sekunde</span></div></section><div class="info-card" style="margin-top:18px"><h3>Vorschau</h3><p>Die gewählten Einstellungen sind direkt im Trainingsbrett sichtbar.</p><div class="settings-preview-board ${settings.boardTheme}" style="margin-top:12px;grid-template-columns:repeat(4,1fr);max-width:300px;aspect-ratio:4/1"><span>${renderPiece('K')}</span><span>${renderPiece('q')}</span><span>${renderPiece('N')}</span><span>${renderPiece('p')}</span></div><div class="hero-actions"><button class="btn" data-action="settings-reset">Standard wiederherstellen</button><button class="btn primary" data-page="academy">Training öffnen →</button></div></div>`;
+ main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">PERSÖNLICHE EINSTELLUNGEN</div><h1 class="h1">Dein Schachbrett.</h1><p class="sub">Passe die Figuren und das Brett an deinen Geschmack an. Die Auswahl wird auf diesem Gerät gespeichert und gilt für alle Trainingsbereiche.</p></div><section class="settings-section"><div class="section-title">Figurendesign</div><div class="section-desc">Wähle deinen bevorzugten Figurensatz.</div><div class="settings-options">${setOptions}</div></section><section class="settings-section"><div class="section-title">Brettfarben</div><div class="section-desc">Ändere die Farben der hellen und dunklen Felder.</div><div class="settings-options">${boardOptions}</div></section><section class="settings-section"><div class="section-title">Brettanzeige</div><div class="setting-toggle"><span>Koordinaten am Schachbrett anzeigen</span><button class="toggle-pill ${settings.coordinates?'on':''}" data-action="toggle-coordinates">${settings.coordinates?'AN':'AUS'}</button></div></section><section class="settings-section"><div class="section-title">Figurenbewegung</div><div class="section-desc">Wie bei Chess.com gleiten die Figuren von Feld zu Feld. Stelle das Tempo selbst ein; es gilt für deine Züge und die Stockfish-Varianten.</div><div class="cm-animation-control"><label for="pieceAnimationSpeed">Bewegungstempo</label><strong id="pieceAnimationValue">${settings.pieceAnimationMs+' ms'}</strong></div><input id="pieceAnimationSpeed" class="cm-range" type="range" min="80" max="1000" step="20" value="${settings.pieceAnimationMs}" aria-label="Animationsdauer in Millisekunden"><div class="cm-range-labels"><span>80 ms · schnell</span><span>1.000 ms · 1 Sekunde</span></div></section><div class="info-card" style="margin-top:18px"><h3>Vorschau</h3><p>Die gewählten Einstellungen sind direkt im Trainingsbrett sichtbar.</p><div class="settings-preview-board ${settings.boardTheme}" style="margin-top:12px;grid-template-columns:repeat(4,1fr);max-width:300px;aspect-ratio:4/1"><span>${renderPiece('K')}</span><span>${renderPiece('q')}</span><span>${renderPiece('N')}</span><span>${renderPiece('p')}</span></div><div class="hero-actions"><button class="btn" data-action="settings-reset">Standard wiederherstellen</button><button class="btn primary" data-page="academy">Training öffnen →</button></div></div>`;
 }
 function updateSettings(key,value){settings[key]=value;saveSettings();applyAppearance();if(currentPage==='settings')renderSettings();else if(currentPage==='v2lesson')renderV2Lesson();else if(currentPage==='lesson')renderLesson();else render();}
 function startLesson(id){activeLesson=LESSONS[id];game=parseFen(activeLesson.fen);lessonPly=0;guided=true;selected=-1;lastMove=null;history=[];pendingPromotion=null;currentPage='lesson';render();updateNav();}
 function updateNav(){document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===currentPage));}
+function clearBoardMoveFlight(){if(!boardActiveFlight)return;try{boardActiveFlight.animation?.cancel();}catch(e){}if(boardActiveFlight.target?.isConnected)boardActiveFlight.target.style.opacity='';boardActiveFlight.ghost?.remove();boardActiveFlight=null;}
+function startBoardMoveFlight(animationFrom){
+ requestAnimationFrame(()=>{
+  const target=main.querySelector(`[data-square="${animationFrom.to}"] .board-piece`);
+  if(!target||!target.isConnected)return;
+  clearBoardMoveFlight();
+  const destination=target.getBoundingClientRect(),ghost=animationFrom.node;
+  ghost.classList.add('cm-piece-flight');
+  Object.assign(ghost.style,{position:'fixed',left:animationFrom.left+'px',top:animationFrom.top+'px',width:animationFrom.width+'px',height:animationFrom.height+'px',display:'grid',placeItems:'center',margin:'0',pointerEvents:'none',zIndex:'10050',transform:'translate3d(0,0,0)',transformOrigin:'top left',opacity:'1'});
+  target.style.opacity='0';document.body.appendChild(ghost);
+  const dx=destination.left-animationFrom.left,dy=destination.top-animationFrom.top;
+  const duration=Math.max(80,Math.min(1000,Number(settings.pieceAnimationMs)||220));
+  const animation=ghost.animate([{transform:'translate3d(0,0,0)',opacity:1},{transform:'translate3d('+dx+'px,'+dy+'px,0)',opacity:1}],{duration,easing:'cubic-bezier(.22,.72,.24,1)',fill:'forwards'});
+  boardActiveFlight={ghost,target,animation};
+  animation.onfinish=()=>{if(boardActiveFlight?.ghost!==ghost)return;if(target.isConnected)target.style.opacity='';ghost.remove();boardActiveFlight=null;};
+  animation.oncancel=()=>{if(boardActiveFlight?.ghost!==ghost)return;if(target.isConnected)target.style.opacity='';ghost.remove();boardActiveFlight=null;};
+ });
+}
 function renderBoard(){
  const boardGame=currentPage==='engine'?engineReplayPosition():game;
  const squares=[],moves=legal(boardGame);
@@ -842,9 +862,11 @@ function renderBoard(){
   boardLastMove=previousMove?.uci?[ix(previousMove.uci.slice(0,2)),ix(previousMove.uci.slice(2,4))]:null;
  }
  let animationFrom=null;
- if(boardMoveRevision!==lastAnimatedBoardRevision&&animationMove&&Number(settings.pieceAnimationMs)>0){
+ if(boardSuppressNextAnimation){boardSuppressNextAnimation=false;}
+ else if(boardMoveRevision!==lastAnimatedBoardRevision&&animationMove){
+  clearBoardMoveFlight();
   const oldPiece=main.querySelector(`[data-square="${animationMove[0]}"] .board-piece`);
-  if(oldPiece){const rect=oldPiece.getBoundingClientRect();animationFrom={to:animationMove[1],left:rect.left,top:rect.top};}
+  if(oldPiece){const rect=oldPiece.getBoundingClientRect();animationFrom={to:animationMove[1],left:rect.left,top:rect.top,width:rect.width,height:rect.height,node:oldPiece.cloneNode(true)};}
  }
  lastAnimatedBoardRevision=boardMoveRevision;
  const kingChecked=checked(boardGame),kingSquare=kingChecked?boardGame.b.indexOf(boardGame.t===1?'K':'k'):-1;
@@ -858,7 +880,7 @@ function renderBoard(){
   const piece=p!=='.'?'<span class="board-piece">'+renderPiece(p)+'</span>':'';
   squares.push(`<button class="square ${light?'light':'dark'} ${isSelected?'selected':''} ${isLast?'last':''} ${target?(p==='.'?'target':'capture-target') : ''} ${kingSquare===i?'in-check':''}" data-square="${i}" aria-label="${sq(i)} ${p==='.'?'leer':p}">${piece}${settings.coordinates&&cc===0?`<span class="coord rank">${8-r}</span>`:''}${settings.coordinates&&rr===7?`<span class="coord file">${'abcdefgh'[c]}</span>`:''}</button>`);
  }
- if(animationFrom){const duration=Math.max(0,Math.min(1000,Number(settings.pieceAnimationMs)||0));requestAnimationFrame(()=>{const piece=main.querySelector(`[data-square="${animationFrom.to}"] .board-piece`);if(!piece||!duration)return;const rect=piece.getBoundingClientRect();piece.animate([{transform:`translate(${animationFrom.left-rect.left}px,${animationFrom.top-rect.top}px)`},{transform:'translate(0,0)'}],{duration,easing:'cubic-bezier(.16,1,.3,1)'});});}
+ if(animationFrom)startBoardMoveFlight(animationFrom);
  const fullscreen=!!document.body.classList.contains('board-fullscreen-mode');
  const fullscreenButton='<button class="board-fullscreen-btn" type="button" data-action="board-fullscreen" aria-pressed="'+(fullscreen?'true':'false')+'">'+(fullscreen?'⤢ Vollbild verlassen':'⛶ Vollbild')+'</button>';
  let mateOverlay='';
@@ -895,9 +917,62 @@ function updateBoardFullscreenButtons(){const active=document.body.classList.con
 async function toggleBoardFullscreen(){const entering=!document.body.classList.contains('board-fullscreen-mode');document.body.classList.toggle('board-fullscreen-mode',entering);if(entering&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch(e){/* The fixed overlay remains available when native fullscreen is denied. */}}else if(!entering&&document.fullscreenElement){try{await document.exitFullscreen();}catch(e){}}updateBoardFullscreenButtons();}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('board-fullscreen-mode')){document.body.classList.remove('board-fullscreen-mode');updateBoardFullscreenButtons();}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('board-fullscreen-mode')){document.body.classList.remove('board-fullscreen-mode');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});updateBoardFullscreenButtons();}});
-function handleAction(el){const a=el.dataset.action;if(a==='board-fullscreen'){toggleBoardFullscreen();return;}if(a==='open-academy')setPage('academy');if(a==='open-memory')setPage('memory');if(a==='open-tactics')setPage('tactics');if(a==='open-progress')setPage('progress');if(a==='page-retry')render();if(a==='cc-save')cmPageSaveChessCom();if(a==='cc-personal-start')cmStartPersonalTraining();if(a==='cc-personal-game')cmStartPersonalTraining(el.dataset.gameId);if(a==='cc-personal-error')cmStartPersonalTraining(el.dataset.gameId,el.dataset.errorIndex);if(a==='personal-next')cmPersonalTrainingNext();if(a==='personal-back')setPage('games');if(a==='personal-step-back')cmPersonalTrainingShowStep(cmPersonalTrainingStep-1);if(a==='personal-step-forward')cmPersonalTrainingShowStep(cmPersonalTrainingStep+1);if(a==='cc-sync'){cmChessComPaused=false;cmStartChessComSync(true);}if(a==='cc-continue')cmResumeChessComAnalysis();if(a==='cc-pause')cmPauseChessComAnalysis();if(a==='cc-study-error')cmStudyChessComError(el.dataset.gameId,el.dataset.errorIndex);if(a==='mastery-task')masteryStartTask(el.dataset.task);if(a==='engine-start')startEngineGame();if(a==='engine-retry')retryEngine();if(a==='engine-reset')startEngineGame(true);if(a==='engine-undo')engineUndo();if(a==='engine-replay-back')engineReplayStep(-1);if(a==='engine-replay-forward')engineReplayStep(1);if(a==='engine-replay-live')engineReplayLive();if(a==='engine-analyze')runCurrentAnalysis();if(a==='engine-review')startGameReview();if(a==='engine-coach-toggle')engineCoachToggle();if(a==='engine-coach-check')engineCoachToggleCheck(el.dataset.check);if(a==='engine-coach-confirm')engineConfirmMove();if(a==='engine-coach-cancel')engineCancelMove();if(a==='engine-pgn')downloadPGN();if(a==='analysis-run')runFenAnalysis();if(a==='analysis-explorer')loadOpeningExplorer();if(a==='analysis-use-game')useCurrentGamePosition();if(a==='tactic-mate')startMatePuzzle();if(a==='lesson')startLesson(el.dataset.id);if(a==='opening-detail'){activeOpeningV2=OPENING_LIBRARY.find(x=>x.id===el.dataset.id)||null;currentPage='opening-detail';render();updateNav();}if(a==='start-opening')startOpeningV2(el.dataset.id,el.dataset.variation,Number(el.dataset.side));if(a==='random-opening'){const op=OPENING_LIBRARY.find(x=>x.id===el.dataset.id);if(op){const pick=op.variations[Math.floor(Math.random()*op.variations.length)];startOpeningV2(op.id,pick.id);}}if(a==='switch-opening-var')startOpeningV2(el.dataset.id,el.dataset.variation,v2PlayerSide);if(a==='back-home')setPage('home');if(a==='filter'){activeFilter=el.dataset.filter;renderAcademy();}if(a==='undo')undo();if(a==='restart')restart();if(a==='v2-undo')v2Undo();if(a==='v2-restart')v2Restart();if(a==='v2-switch-side'&&activeOpeningV2&&activeVariationV2)startOpeningV2(activeOpeningV2.id,activeVariationV2.id,-v2PlayerSide);if(a==='v2-hint')v2Hint();if(a==='v2-plan')v2ShowPlan();if(a==='v2-free'){v2Guided=false;if(game)game.lastExplanation='Freies Erkunden ist aktiv. Du kannst jetzt beide Farben selbst spielen.';renderV2Lesson();}if(a==='piece-set')updateSettings('pieceSet',el.dataset.value);if(a==='board-theme')updateSettings('boardTheme',el.dataset.value);if(a==='toggle-coordinates')updateSettings('coordinates',!settings.coordinates);if(a==='settings-reset'){settings={pieceSet:'classic',boardTheme:'green',coordinates:true,pieceAnimationMs:220};saveSettings();applyAppearance();renderSettings();}if(a==='hint')showHint();if(a==='show-plan')showPlan();if(a==='cancel-promotion'){pendingPromotion=null;document.getElementById('promotionBox')?.remove();}if(a==='reveal-quiz')revealQuiz();if(a==='next-quiz'){quizChoice=null;quizRevealed=false;renderMemory();}if(a==='export')exportData();if(a==='reset-data')resetData();if(a==='v4-local-next')v4NextLocalPuzzle();if(a==='v4-daily')loadV4DailyPuzzle();if(a==='v4-hint')v4PuzzleHint();if(a==='v4-restart')v4RestartPuzzle();if(a==='v4-open-memory')setPage('memory');if(a==='v4-open-analysis')v4OpenPuzzleInAnalysis();if(a==='v4-plan-mini')v4StartPlan('mini');if(a==='v4-plan-deep')v4StartPlan('deep');}
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='pieceAnimationSpeed'){const ms=Math.max(0,Math.min(1000,Number(e.target.value)||0));settings.pieceAnimationMs=ms;const label=document.getElementById('pieceAnimationValue');if(label)label.textContent=ms===0?'Sofort':ms+' ms';}});
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='pieceAnimationSpeed'){settings.pieceAnimationMs=Math.max(0,Math.min(1000,Number(e.target.value)||0));saveSettings();}});
+function handleAction(el){const a=el.dataset.action;if(a==='board-fullscreen'){toggleBoardFullscreen();return;}if(a==='open-academy')setPage('academy');if(a==='open-memory')setPage('memory');if(a==='open-tactics')setPage('tactics');if(a==='open-progress')setPage('progress');if(a==='page-retry')render();if(a==='cc-save')cmPageSaveChessCom();if(a==='cc-personal-start')cmStartPersonalTraining();if(a==='cc-personal-game')cmStartPersonalTraining(el.dataset.gameId);if(a==='cc-personal-error')cmStartPersonalTraining(el.dataset.gameId,el.dataset.errorIndex);if(a==='personal-next')cmPersonalTrainingNext();if(a==='personal-back')setPage('games');if(a==='personal-step-back')cmPersonalTrainingShowStep(cmPersonalTrainingStep-1);if(a==='personal-step-forward')cmPersonalTrainingShowStep(cmPersonalTrainingStep+1);if(a==='cc-sync'){cmChessComPaused=false;cmStartChessComSync(true);}if(a==='cc-continue')cmResumeChessComAnalysis();if(a==='cc-pause')cmPauseChessComAnalysis();if(a==='cc-study-error')cmStudyChessComError(el.dataset.gameId,el.dataset.errorIndex);if(a==='mastery-task')masteryStartTask(el.dataset.task);if(a==='engine-start')startEngineGame();if(a==='engine-retry')retryEngine();if(a==='engine-reset')startEngineGame(true);if(a==='engine-undo')engineUndo();if(a==='engine-replay-back')engineReplayStep(-1);if(a==='engine-replay-forward')engineReplayStep(1);if(a==='engine-replay-live')engineReplayLive();if(a==='engine-analyze')runCurrentAnalysis();if(a==='engine-review')startGameReview();if(a==='engine-coach-toggle')engineCoachToggle();if(a==='engine-coach-check')engineCoachToggleCheck(el.dataset.check);if(a==='engine-coach-confirm')engineConfirmMove();if(a==='engine-coach-cancel')engineCancelMove();if(a==='engine-pgn')downloadPGN();if(a==='analysis-run')runFenAnalysis();if(a==='analysis-explorer')loadOpeningExplorer();if(a==='analysis-use-game')useCurrentGamePosition();if(a==='tactic-mate')startMatePuzzle();if(a==='lesson')startLesson(el.dataset.id);if(a==='opening-detail'){activeOpeningV2=OPENING_LIBRARY.find(x=>x.id===el.dataset.id)||null;currentPage='opening-detail';render();updateNav();}if(a==='start-opening')startOpeningV2(el.dataset.id,el.dataset.variation,Number(el.dataset.side));if(a==='random-opening'){const op=OPENING_LIBRARY.find(x=>x.id===el.dataset.id);if(op){const pick=op.variations[Math.floor(Math.random()*op.variations.length)];startOpeningV2(op.id,pick.id);}}if(a==='switch-opening-var')startOpeningV2(el.dataset.id,el.dataset.variation,v2PlayerSide);if(a==='back-home')setPage('home');if(a==='filter'){activeFilter=el.dataset.filter;renderAcademy();}if(a==='undo')undo();if(a==='restart')restart();if(a==='v2-undo')v2Undo();if(a==='v2-restart')v2Restart();if(a==='v2-switch-side'&&activeOpeningV2&&activeVariationV2)startOpeningV2(activeOpeningV2.id,activeVariationV2.id,-v2PlayerSide);if(a==='v2-hint')v2Hint();if(a==='v2-plan')v2ShowPlan();if(a==='v2-free'){v2Guided=false;if(game)game.lastExplanation='Freies Erkunden ist aktiv. Du kannst jetzt beide Farben selbst spielen.';renderV2Lesson();}if(a==='piece-set')updateSettings('pieceSet',elet boardPointerDrag=null,boardIgnoredClick=null;
+function boardDragRestore(drag){if(!drag)return;if(drag.originalPiece?.isConnected)drag.originalPiece.style.opacity='';drag.ghost?.remove();}
+function boardDragReturn(drag){if(!drag)return;const ghost=drag.ghost;if(!ghost){boardDragRestore(drag);return;}const from=ghost.style.transform||'translate3d(0,0,0)';const animation=ghost.animate([{transform:from},{transform:'translate3d(0,0,0)'}],{duration:120,easing:'cubic-bezier(.22,.72,.24,1)'});animation.onfinish=()=>boardDragRestore(drag);animation.oncancel=()=>boardDragRestore(drag);}
+document.addEventListener('pointerdown',event=>{
+ const square=event.target?.closest?.('[data-square]');
+ if(!square||event.button!==0||!game||pendingPromotion||status(game).done)return;
+ if(currentPage==='engine'&&(engineBusy||engineReplayIndex!==null||enginePendingMove||game.t!==enginePlayerSide))return;
+ const from=Number(square.dataset.square);
+ if(side(game.b[from])!==game.t)return;
+ clearBoardMoveFlight();
+ const originalPiece=square.querySelector('.board-piece');
+ if(!originalPiece)return;
+ const rect=originalPiece.getBoundingClientRect(),ghost=originalPiece.cloneNode(true);
+ ghost.classList.add('cm-piece-flight');
+ Object.assign(ghost.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',display:'grid',placeItems:'center',margin:'0',pointerEvents:'none',zIndex:'10050',transform:'translate3d(0,0,0)',transformOrigin:'top left',opacity:'1'});
+ document.body.appendChild(ghost);originalPiece.style.opacity='0';
+ boardPointerDrag={from,pointerId:event.pointerId,x:event.clientX,y:event.clientY,rect,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,originalPiece,ghost,moved:false};
+});
+document.addEventListener('pointermove',event=>{
+ const drag=boardPointerDrag;if(!drag||drag.pointerId!==event.pointerId)return;
+ const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+ if(!drag.moved&&Math.hypot(dx,dy)<7)return;
+ drag.moved=true;
+ const left=event.clientX-drag.offsetX,top=event.clientY-drag.offsetY;
+ drag.ghost.style.transform='translate3d('+(left-drag.rect.left)+'px,'+(top-drag.rect.top)+'px,0)';
+});
+document.addEventListener('pointerup',event=>{
+ const drag=boardPointerDrag;if(!drag||drag.pointerId!==event.pointerId)return;
+ boardPointerDrag=null;
+ if(!drag.moved){boardDragRestore(drag);return;}
+ const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('[data-square]');
+ const to=target?Number(target.dataset.square):-1;
+ boardIgnoredClick={from:drag.from,to,time:Date.now()};
+ event.preventDefault();
+ const move=to>=0?legal(game).find(m=>m[0]===drag.from&&m[1]===to):null;
+ if(!move){boardDragReturn(drag);return;}
+ const targetRect=target.getBoundingClientRect(),left=targetRect.left+(targetRect.width-drag.rect.width)/2,top=targetRect.top+(targetRect.height-drag.rect.height)/2;
+ const current=drag.ghost.style.transform||'translate3d(0,0,0)';
+ const landing='translate3d('+(left-drag.rect.left)+'px,'+(top-drag.rect.top)+'px,0)';
+ const duration=Math.max(80,Math.min(220,Math.round((Number(settings.pieceAnimationMs)||220)*.55)));
+ const animation=drag.ghost.animate([{transform:current},{transform:landing}],{duration,easing:'cubic-bezier(.22,.72,.24,1)'});
+ animation.onfinish=()=>{
+  boardDragRestore(drag);
+  const delayedPromotion=!!move[2];
+  const waitingForCoach=currentPage==='engine'&&engineCoachMode&&!enginePuzzleMode;
+  boardSuppressNextAnimation=!delayedPromotion&&!waitingForCoach;
+  selected=drag.from;
+  boardClick(to);
+ };
+ animation.oncancel=()=>boardDragRestore(drag);
+});
+document.addEventListener('pointercancel',event=>{
+ const drag=boardPointerDrag;if(drag?.pointerId!==event.pointerId)return;
+ boardPointerDrag=null;boardDragReturn(drag);
+});
+eAnimationSpeed'){settings.pieceAnimationMs=Math.max(80,Math.min(1000,Number(e.target.value)||220));saveSettings();}});
 let boardPointerDrag=null,boardIgnoredClick=null;
 document.addEventListener('pointerdown',event=>{
  const square=event.target?.closest?.('[data-square]');
@@ -931,7 +1006,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.3.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.3.1#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineHintLines=[],engineHintFen="",engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
@@ -1971,7 +2046,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.3.0";
+const CHESS_MASTERY_RELEASE = "5.3.1";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();

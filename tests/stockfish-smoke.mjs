@@ -280,10 +280,29 @@ try {
   if (replayedFen !== liveFen) throw new Error("Replay forward changed the live sparring position.");
   console.log("App engine replay integration passed: arrows replay the same move sequence without rolling back the live game.");
 
+  // Tapping a piece and destination in a normal training game must launch a visible piece-flight animation.
+  await page.evaluate(() => {
+    currentPage = "lesson"; activeLesson = LESSONS.london; guided = false;
+    game = parseFen(START_FEN); history = []; lessonPly = 0; selected = -1; pendingPromotion = null; lastMove = null;
+    settings.pieceAnimationMs = 220;
+    window.__cmPieceFlightCount = 0;
+    const nativeAnimate = Element.prototype.animate;
+    Element.prototype.animate = function(keyframes, options) {
+      if (this.classList?.contains("cm-piece-flight")) window.__cmPieceFlightCount++;
+      return nativeAnimate.call(this, keyframes, options);
+    };
+    renderLesson();
+  });
+  await page.locator('[data-square="100"]').click(); // e2
+  await page.locator('[data-square="68"]').click();  // e4
+  await page.waitForFunction(() => window.__cmPieceFlightCount >= 1);
+  console.log("Tap move animation passed: a piece flies from its source square to its destination in normal training.");
+
   // Drag-and-drop must execute a legal move, not merely select a square.
   await page.evaluate(() => {
     enginePendingMove = null; engineReplayIndex = null; enginePuzzleMode = false;
     engineCoachMode = false; engineBusy = false; engineTask = null; enginePlayerSide = 1;
+    settings.pieceAnimationMs = 220;
     game = parseFen(START_FEN); engineGameHistory = []; engineGameMoves = [];
     pendingPromotion = null; selected = -1; lastMove = null; renderEngine();
   });
@@ -296,9 +315,10 @@ try {
   await page.mouse.up();
   await page.waitForFunction(() => engineGameMoves.some(move => move.uci === "e2e4"));
   await page.waitForFunction(() => engineGameMoves.length >= 2 && !engineBusy && engineTask === null, undefined, { timeout: 90000 });
+  await page.waitForFunction(() => window.__cmPieceFlightCount >= 3, undefined, { timeout: 10000 });
   await page.waitForSelector('#engineBestMoves [data-engine-hints-ready="true"]', { timeout: 90000 });
   if (!(await page.locator('[data-square="68"] .board-piece').count())) throw new Error("Dragging e2 to e4 did not move the pawn.");
-  console.log("Board drag integration passed: e2-e4 works by dragging and Stockfish replies.");
+  console.log("Board drag integration passed: the piece follows the pointer, lands smoothly and Stockfish replies with its own animated move.");
 
   await page.evaluate(() => {
     game = parseFen("4k3/8/8/8/8/8/4R3/4K3 b - - 0 1");

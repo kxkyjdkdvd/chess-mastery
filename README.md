@@ -78,3 +78,11 @@ Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Sto
 - The side-to-move king is highlighted red while in check; checkmate produces a short animated result overlay identifying the winner.
 - Added a fullscreen board mode that keeps the Stockfish best-move panel below the board and offers a fixed-overlay fallback where native fullscreen is unavailable.
 - Added two solid, filled piece styles (Voll gefüllt and Kontrast) alongside the existing classic, modern, wood and minimal sets.
+
+
+## Release 5.3.1 – Chess.com-style piece movement
+- Replaced the previous one-frame position offset with a cloned piece-flight animation using measured source and destination geometry.
+- Dragging now displays a live piece attached to the pointer/finger and animates the landing before committing the move.
+- The same flight animation runs for tap-to-move, Stockfish replies, and other board modes.
+- Motion settings are migrated to a visible minimum of 80 ms, so a saved instant/zero setting cannot silently disable movement animations; the existing upper limit remains one second.
+- Browser tests now assert actual Web Animations for a normal training move, a drag landing, and the Stockfish reply.
