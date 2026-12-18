@@ -30,7 +30,7 @@ const scriptTagEnd = htmlSource.indexOf(">", scriptTagStart);
 const scriptEnd = htmlSource.indexOf("</script>", scriptTagEnd);
 if (scriptTagStart < 0 || scriptTagEnd < 0 || scriptEnd < 0) throw new Error("The app's inline JavaScript block is missing or incomplete.");
 new Script(htmlSource.slice(scriptTagEnd + 1, scriptEnd), { filename: "index.html inline script" });
-console.log("Static file checks passed for app HTML/JS, Stockfish worker, service worker, manifest, icon, and Supabase RLS.");
+console.log("Static file checks passed for app HTML/JS, V5 legacy-profile migration, Stockfish worker, service worker, manifest, icon, and Supabase RLS.");
 const port = 4173;
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
@@ -85,6 +85,19 @@ try {
   }
   if (appCheck.release !== release) {
     throw new Error("Visible app version does not match release " + release + ": " + JSON.stringify(appCheck));
+  }
+  const legacyMigration = await page.evaluate(() => {
+    const legacy = { v4: { chessCom: { games: [{ id: "preserve-me" }] } } };
+    const migrated = cmEnsureV5Data(legacy);
+    return {
+      hasDaily: !!migrated.v5 && !!migrated.v5.daily && typeof migrated.v5.daily === "object",
+      coachDefault: migrated.v5.coachMode === true,
+      legacyGamesPreserved: migrated.v4.chessCom.games[0].id === "preserve-me",
+      existingCounterPreserved: cmEnsureV5Data({ v5: { coachMoves: 17 } }).v5.coachMoves === 17
+    };
+  });
+  if (!legacyMigration.hasDaily || !legacyMigration.coachDefault || !legacyMigration.legacyGamesPreserved || !legacyMigration.existingCounterPreserved) {
+    throw new Error("V5 legacy-profile migration failed: " + JSON.stringify(legacyMigration));
   }
   if (pageErrors.length) {
     throw new Error("Uncaught app runtime errors: " + pageErrors.join(" | "));
