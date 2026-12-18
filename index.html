@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#101510">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="CHESS MASTERY V4 – Personal Training System mit Varianten, Repertoiretraining und anpassbaren Figurendesigns.">
+  <meta name="description" content="CHESS MASTERY V5 – Master Path mit Varianten, Repertoiretraining und anpassbaren Figurendesigns.">
   <link rel="manifest" href="manifest.webmanifest">
-  <title>CHESS MASTERY V4 – Personal Training System</title>
+  <title>CHESS MASTERY V5 – Master Path</title>
   <style>
 .cm-auth-btn{border:1px solid #49634b;background:#203025;color:#d4efc6;border-radius:999px;padding:8px 12px;font-size:11px;font-weight:800;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cm-auth-backdrop{position:fixed;inset:0;background:#000b;z-index:100;display:none;align-items:center;justify-content:center;padding:18px}.cm-auth-backdrop.open{display:flex}.cm-auth-panel{width:min(100%,420px);background:#151d16;border:1px solid #49634b;border-radius:20px;padding:22px;box-shadow:0 20px 70px #0009}.cm-auth-panel h2{margin:0 0 8px;font-size:21px}.cm-auth-panel p{color:#aab8aa;font-size:12px;line-height:1.55}.cm-auth-panel label{display:block;color:#b9c8b9;font-size:11px;margin:13px 0 6px}.cm-auth-panel input{width:100%;padding:12px;border:1px solid #3b4a3d;border-radius:10px;background:#0e140f;color:#f1f5ef;font-size:14px}.cm-auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.cm-auth-status{min-height:18px;color:#d7c58c;font-size:11px;margin-top:10px}.cm-auth-close{float:right;border:0;background:none;color:#b8c5b8;font-size:20px}
 
@@ -213,6 +213,44 @@ body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),r
 .cc-personal-status{white-space:pre-line;background:var(--panel-2,rgba(255,255,255,.04));border:1px solid var(--border,rgba(255,255,255,.08));border-radius:12px;padding:12px;margin-top:12px;line-height:1.55}
 .cc-personal-source{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
 .cc-personal-tag{font-size:11px;padding:5px 8px;border-radius:20px;background:rgba(183,226,155,.1);color:var(--text)}
+
+/* V5 · deliberate chess practice, daily mastery path and pre-move coaching */
+.v5-hero{border:1px solid #58764f;background:linear-gradient(135deg,#203425,#151e17 72%);border-radius:22px;padding:clamp(18px,3vw,26px);box-shadow:var(--shadow);margin-bottom:20px}
+.v5-hero-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px;max-width:620px}
+.v5-hero-stats>div{border:1px solid #ffffff16;background:#ffffff08;border-radius:13px;padding:11px}
+.v5-hero-stats b{display:block;font-size:23px;font-variant-numeric:tabular-nums}
+.v5-hero-stats span,.v5-progress-stats span{font-size:10px;color:var(--muted);line-height:1.4;display:block;margin-top:3px}
+.v5-progress{display:flex;align-items:center;gap:12px;margin:-3px 0 13px}
+.v5-progress>div{height:8px;flex:1;background:#29342a;border-radius:20px;overflow:hidden}
+.v5-progress>div span{display:block;height:100%;background:var(--green);border-radius:20px;transition:width .2s}
+.v5-progress small{font-size:10px;color:var(--muted);white-space:nowrap}
+.v5-plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.v5-task{border:1px solid var(--line);border-radius:17px;padding:16px;background:linear-gradient(145deg,#1a231b,#141a15);min-width:0}
+.v5-task.done{border-color:#496b43;background:linear-gradient(145deg,#1c2a1e,#151d16)}
+.v5-task-top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.v5-task-num{width:26px;height:26px;border-radius:8px;background:#2c3d2c;color:var(--green);display:grid;place-items:center;font-size:11px;font-weight:850}
+.v5-time,.v5-task-status{font-size:9px;font-weight:850;letter-spacing:.1em;color:var(--muted)}
+.v5-task-status{margin-left:auto;color:var(--green)}
+.v5-task h3{font-size:14px;margin:0 0 6px}
+.v5-task p{font-size:11px;line-height:1.55;color:var(--muted);min-height:50px;margin:0 0 13px}
+.v5-progress-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.v5-progress-stats>div{padding:10px;border:1px solid var(--line);border-radius:11px;background:#ffffff05}
+.v5-progress-stats b{font-size:19px;font-variant-numeric:tabular-nums}
+.v5-routine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.v5-routine>div{padding:13px;border:1px solid var(--line);border-radius:12px;background:#ffffff04}
+.v5-routine b{font-size:12px;color:var(--green)}
+.v5-routine p{font-size:11px;line-height:1.55;color:var(--muted);margin:5px 0 0}
+.v5-principle{margin-top:14px;border:1px solid #6b5b39;background:#2a281e;border-radius:14px;padding:14px;color:#d7d0b6;font-size:11px;line-height:1.65}
+.v5-principle strong{color:#f0d48b}
+.engine-think-card{margin:14px 0;padding:16px;border:1px solid #647b4e;border-radius:16px;background:linear-gradient(145deg,#202f21,#151e16)}
+.engine-think-card h3{font-size:17px;margin:7px 0}
+.engine-think-card>p{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 12px}
+.engine-think-questions{display:grid;gap:8px}
+.engine-think-check{width:100%;display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);border-radius:11px;padding:11px;background:#ffffff05;color:var(--text);font-size:11px;line-height:1.45}
+.engine-think-check.checked{border-color:#648b59;background:#263a27}
+.engine-check-mark{width:24px;height:24px;flex:0 0 24px;border-radius:8px;display:grid;place-items:center;background:#2c3d2c;color:var(--green);font-weight:900}
+.engine-think-check.checked .engine-check-mark{background:var(--green);color:#152016}
+@media(max-width:680px){.v5-plan{grid-template-columns:1fr}.v5-task p{min-height:unset}.v5-routine{grid-template-columns:1fr}.v5-hero-stats{gap:6px}.v5-hero-stats>div{padding:9px}.v5-hero-stats b{font-size:19px}.engine-think-card{padding:12px}}
 </style>
 </head>
 <body>
@@ -743,7 +781,7 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=4.9.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.0.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
@@ -1741,7 +1779,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "4.9.0";
+const CHESS_MASTERY_RELEASE = "5.0.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
