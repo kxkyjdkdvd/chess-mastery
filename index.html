@@ -960,15 +960,13 @@ document.addEventListener('pointerup',event=>{
  const current=drag.ghost.style.transform||'translate3d(0,0,0)';
  const landing='translate3d('+(left-drag.rect.left)+'px,'+(top-drag.rect.top)+'px,0)';
  const duration=Math.max(80,Math.min(220,Math.round((Number(settings.pieceAnimationMs)||220)*.55)));
+ const delayedPromotion=!!move[2];
+ const waitingForCoach=currentPage==='engine'&&engineCoachMode&&!enginePuzzleMode;
+ boardSuppressNextAnimation=!delayedPromotion&&!waitingForCoach;
+ selected=drag.from;
+ boardClick(to);
  const animation=drag.ghost.animate([{transform:current},{transform:landing}],{duration,easing:'cubic-bezier(.22,.72,.24,1)'});
- animation.onfinish=()=>{
-  boardDragRestore(drag);
-  const delayedPromotion=!!move[2];
-  const waitingForCoach=currentPage==='engine'&&engineCoachMode&&!enginePuzzleMode;
-  boardSuppressNextAnimation=!delayedPromotion&&!waitingForCoach;
-  selected=drag.from;
-  boardClick(to);
- };
+ animation.onfinish=()=>boardDragRestore(drag);
  animation.oncancel=()=>boardDragRestore(drag);
 });
 document.addEventListener('pointercancel',event=>{
