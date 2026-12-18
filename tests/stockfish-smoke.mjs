@@ -279,6 +279,92 @@ try {
   if (!latestLabel?.includes("Aktuelle Stellung · 2 / 2")) throw new Error("Replay forward did not return to the live position: " + latestLabel);
   if (replayedFen !== liveFen) throw new Error("Replay forward changed the live sparring position.");
   console.log("App engine replay integration passed: arrows replay the same move sequence without rolling back the live game.");
+
+  // Drag-and-drop must execute a legal move, not merely select a square.
+  await page.evaluate(() => {
+    enginePendingMove = null; engineReplayIndex = null; enginePuzzleMode = false;
+    engineCoachMode = false; engineBusy = false; engineTask = null; enginePlayerSide = 1;
+    game = parseFen(START_FEN); engineGameHistory = []; engineGameMoves = [];
+    pendingPromotion = null; selected = -1; lastMove = null; renderEngine();
+  });
+  const dragFrom = await page.locator('[data-square="100"]').boundingBox();
+  const dragTo = await page.locator('[data-square="68"]').boundingBox();
+  if (!dragFrom || !dragTo) throw new Error("Could not locate the e2/e4 squares for drag test.");
+  await page.mouse.move(dragFrom.x + dragFrom.width / 2, dragFrom.y + dragFrom.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dragTo.x + dragTo.width / 2, dragTo.y + dragTo.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForFunction(() => engineGameMoves.some(move => move.uci === "e2e4"));
+  await page.waitForFunction(() => engineGameMoves.length >= 2 && !engineBusy && engineTask === null, undefined, { timeout: 90000 });
+  await page.waitForSelector('#engineBestMoves [data-engine-hints-ready="true"]', { timeout: 90000 });
+  if (!(await page.locator('[data-square="68"] .board-piece').count())) throw new Error("Dragging e2 to e4 did not move the pawn.");
+  console.log("Board drag integration passed: e2-e4 works by dragging and Stockfish replies.");
+
+  await page.evaluate(() => {
+    game = parseFen("4k3/8/8/8/8/8/4R3/4K3 b - - 0 1");
+    enginePlayerSide = -1; selected = -1; engineGameHistory = []; engineGameMoves = []; renderEngine();
+  });
+  if (!(await page.locator('.square.in-check[data-square="4"]').count())) throw new Error("The checked black king on e8 is not highlighted red.");
+
+  await page.evaluate(() => {
+    engineBusy = false; engineTask = null; enginePlayerSide = 1; engineCoachMode = false;
+    enginePuzzleMode = false; engineReplayIndex = null; engineGameHistory = []; engineGameMoves = [];
+    engineHintLines = []; engineHintFen = ""; game = parseFen("k7/3P4/1K6/8/8/8/8/8 w - - 0 1");
+    selected = -1; pendingPromotion = null; lastMove = null; renderEngine();
+  });
+  await page.locator('[data-square="19"]').click();
+  await page.locator('[data-square="3"]').click();
+  await page.waitForSelector('.board-card #promotionBox');
+  if (await page.locator('#promotionBox [data-promotion]').count() !== 4) throw new Error("Promotion chooser must offer queen, rook, bishop and knight.");
+  await page.locator('#promotionBox [data-promotion="q"]').click();
+  await page.waitForFunction(() => game.b[3] === "Q" && status(game).done && checked(game));
+  if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("White's promotion checkmate did not show the checkmate animation.");
+  console.log("White promotion passed: d7-d8=Q works and checkmate animation appears.");
+
+  await page.evaluate(() => {
+    engineBusy = false; engineTask = null; enginePlayerSide = -1; engineCoachMode = false;
+    enginePuzzleMode = false; engineReplayIndex = null; engineGameHistory = []; engineGameMoves = [];
+    engineHintLines = []; engineHintFen = ""; game = parseFen("8/8/8/8/8/1k6/3p4/K7 b - - 0 1");
+    selected = -1; pendingPromotion = null; lastMove = null; renderEngine();
+  });
+  await page.locator('[data-square="99"]').click();
+  await page.locator('[data-square="115"]').click();
+  await page.waitForSelector('.board-card #promotionBox');
+  await page.locator('#promotionBox [data-promotion="q"]').click();
+  await page.waitForFunction(() => game.b[115] === "q" && status(game).done && checked(game));
+  if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("Black's promotion checkmate did not show the checkmate animation.");
+  console.log("Black promotion passed: d2-d1=Q works and checkmate animation appears.");
+
+  await page.evaluate(() => {
+    currentPage = "lesson"; activeLesson = LESSONS.london; guided = false;
+    game = parseFen("k7/3P4/1K6/8/8/8/8/8 w - - 0 1"); history = []; lessonPly = 0;
+    selected = -1; pendingPromotion = null; lastMove = null; renderLesson();
+  });
+  await page.locator('[data-square="19"]').click();
+  await page.locator('[data-square="3"]').click();
+  await page.waitForSelector('.board-card #promotionBox');
+  await page.locator('#promotionBox [data-promotion="q"]').click();
+  await page.waitForFunction(() => game.b[3] === "Q" && status(game).done);
+  if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("Normal training board promotion did not show its result.");
+  console.log("Normal training board promotion passed outside Stockfish.");
+
+  await page.evaluate(() => {
+    currentPage = "engine"; enginePlayerSide = 1; engineGameHistory = []; engineGameMoves = [];
+    engineHintLines = [{cp:25,mate:null,pv:["e2e4","e7e5"]},{cp:15,mate:null,pv:["d2d4","d7d5"]},{cp:10,mate:null,pv:["g1f3","d7d5"]}];
+    game = parseFen(START_FEN); engineHintFen = fen(game); renderEngine();
+  });
+  await page.locator('[data-action="board-fullscreen"]').click();
+  if (!(await page.locator('body.board-fullscreen-mode').count())) throw new Error("Fullscreen board mode did not activate.");
+  if (!(await page.locator('#engineBestMoves').isVisible())) throw new Error("Best-move panel is not visible in fullscreen.");
+  await page.locator('[data-action="board-fullscreen"]').click();
+  if (await page.locator('body.board-fullscreen-mode').count()) throw new Error("Fullscreen board mode did not exit.");
+
+  await page.evaluate(() => { currentPage = "settings"; renderSettings(); });
+  for (const style of ["filled", "bold"]) {
+    await page.locator('[data-action="piece-set"][data-value="' + style + '"]').click();
+    if (!(await page.locator('.settings-preview-board .piece.set-' + style).count())) throw new Error("Piece set did not render in settings preview: " + style);
+  }
+  console.log("Board cosmetics passed: red check marker, mate animation, fullscreen and solid piece sets.");
   if (pageErrors.length) throw new Error("Uncaught app runtime errors after navigation and interaction: " + pageErrors.join(" | "));
 } finally {
   if (browser) await browser.close();

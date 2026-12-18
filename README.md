@@ -70,3 +70,11 @@ Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Sto
 - Each candidate includes a short continuation so the player can compare the ideas without leaving the board.
 - Suggestions refresh after every Stockfish reply and after undoing a move. The in-game buttons that previously switched to the separate analysis page have been removed.
 - Browser smoke tests verify the initial suggestions, refreshed suggestions after the engine reply, and the absence of an in-game navigation button to the analysis page.
+
+
+## Release 5.3.0 – Board interaction and visual improvements
+- Reworked promotion selection so it is anchored inside the board card and accessible on small screens and in fullscreen; regression coverage includes White d7-d8=Q, Black d2-d1=Q, and a standard training board.
+- Added pointer-based drag-and-drop for mouse and touch, while preserving tap-to-select and tap-to-move.
+- The side-to-move king is highlighted red while in check; checkmate produces a short animated result overlay identifying the winner.
+- Added a fullscreen board mode that keeps the Stockfish best-move panel below the board and offers a fixed-overlay fallback where native fullscreen is unavailable.
+- Added two solid, filled piece styles (Voll gefüllt and Kontrast) alongside the existing classic, modern, wood and minimal sets.
