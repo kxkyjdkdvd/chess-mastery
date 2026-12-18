@@ -45,7 +45,7 @@ Der lokale Trainingsfortschritt wird in `localStorage` unter diesen Schlüsseln 
 Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Stockfish.js-Builds stammen aus dem npm-Paket `stockfish@19.0.2`.
 
 
-## Release 5.2.1 – Chess.com-Sync and mobile navigation hardening
+## Release 5.2.2 – Chess.com-Sync and mobile navigation hardening
 - Completed games are included in the archive de-duplication check, preventing older/incomplete sync records from re-importing the same games.
 - Personal error positions are de-duplicated by game ID and position index.
 - Archive scanning can now be paused even while a monthly archive is being fetched; the cursor is preserved for the next continuation.
@@ -53,7 +53,13 @@ Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Sto
 - Page-render exceptions are shown in the app rather than leaving an active navigation tab with blank content.
 
 
-## Release 5.2.1 – Legacy cloud profile migration
+## Release 5.2.2 – Legacy cloud profile migration
 - Added an idempotent V5 data migration that runs after local and Supabase profile loads as well as when Master Path data is accessed.
 - Old accounts receive only missing V5 defaults; existing training counters, daily progress, V1–V4 data and Chess.com analyses are preserved.
 - The smoke test explicitly simulates a legacy cloud profile without V5 and checks that old game data and existing counters survive migration.
+
+
+## Release 5.2.2 – Personal-training move recognition
+- Personal training now compares the played move with the stored candidate using normalized SAN as well as UCI.
+- This fixes legacy records where the displayed Stockfish candidate (for example Qe3#) and its stored UCI do not match, preventing a correct checkmate from being scored as incorrect.
+- Browser smoke test includes a legal Qe3# regression position and deliberately inconsistent legacy UCI metadata.
