@@ -175,6 +175,12 @@ try {
   }, undefined, { timeout: 90000 });
   console.log("App analysis integration passed: visible evaluation and completed status.");
 
+  await page.locator('[data-page="mastery"]').first().click();
+  await page.waitForSelector(".v5-task");
+  const masteryTasks = await page.locator(".v5-task").count();
+  if (masteryTasks !== 4) throw new Error("Master Path should render four daily training tasks, got " + masteryTasks);
+  console.log("Master Path integration passed: four adaptive daily training tasks rendered.");
+
   await page.locator('[data-page="engine"]').first().click();
   await page.locator('#engineColor').selectOption("1");
   await page.locator('[data-action="engine-start"]').click();
@@ -189,6 +195,12 @@ try {
 
   await page.locator('[data-square="100"]').click(); // e2
   await page.locator('[data-square="68"]').click(); // e4
+  await page.waitForSelector(".engine-think-card");
+  const checkKeys = ["threat", "forcing", "reply", "safety"];
+  for (const key of checkKeys) {
+    await page.locator('[data-action="engine-coach-check"][data-check="' + key + '"]').click();
+  }
+  await page.locator('[data-action="engine-coach-confirm"]').click();
   await page.waitForFunction(() =>
     (document.getElementById("engineStatus")?.textContent || "") === "Du bist am Zug.",
     undefined,
