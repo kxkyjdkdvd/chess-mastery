@@ -179,7 +179,15 @@ try {
   await page.waitForSelector(".v5-task");
   const masteryTasks = await page.locator(".v5-task").count();
   if (masteryTasks !== 4) throw new Error("Master Path should render four daily training tasks, got " + masteryTasks);
-  console.log("Master Path integration passed: four adaptive daily training tasks rendered.");
+  const studyLinks = await page.locator(".v5-study-list a").count();
+  if (studyLinks < 3) throw new Error("Master Path research references are missing.");
+  const weekText = await page.locator(".v5-week-focus").first().textContent();
+  if (!weekText?.includes("Fokus")) throw new Error("Four-week curriculum focus did not render.");
+  await page.locator('[data-action="mastery-task"][data-task="sparring"]').click();
+  await page.waitForSelector('[data-action="engine-coach-toggle"]');
+  const coachToggleText = await page.locator('[data-action="engine-coach-toggle"]').textContent();
+  if (!coachToggleText?.includes("AN")) throw new Error("Master Path did not enable the sparring thinking coach.");
+  console.log("Master Path integration passed: daily tasks, four-week curriculum, research references and coach launch.");
 
   await page.locator('[data-page="engine"]').first().click();
   await page.locator('#engineColor').selectOption("1");
