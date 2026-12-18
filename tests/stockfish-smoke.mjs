@@ -234,6 +234,11 @@ try {
   await page.locator('[data-page="engine"]').first().click();
   await page.locator('#engineColor').selectOption("1");
   await page.locator('[data-action="engine-start"]').click();
+  await page.waitForSelector('#engineBestMoves [data-engine-hints-ready="true"]', { timeout: 90000 });
+  const openingHintCount = await page.locator('#engineBestMoves .engine-hint-row').count();
+  if (openingHintCount < 2) throw new Error("The engine game did not show multiple best moves under the board.");
+  if (await page.locator('[data-action="engine-analyze"]').count()) throw new Error("The engine board still has a button that navigates away to analysis.");
+  console.log("Live engine hints passed: the three best opening moves are shown under the board without opening the analysis page.");
 
   // An invalid destination must clear the selected piece and all legal-move markers.
   await page.locator('[data-square="100"]').click(); // e2
@@ -256,12 +261,10 @@ try {
   await confirmButton.click();
   const trackedCoachMoves = await page.evaluate(() => JSON.parse(localStorage.getItem("chess-mastery-v1") || "{}").v5?.coachMoves || 0);
   if (trackedCoachMoves !== 1) throw new Error("The confirmed coach move was not saved to the mastery progress.");
-  await page.waitForFunction(() =>
-    (document.getElementById("engineStatus")?.textContent || "") === "Du bist am Zug.",
-    undefined,
-    { timeout: 90000 }
-  );
-  console.log("App engine sparring integration passed: selection clears and Stockfish replied to e2-e4.");
+  await page.waitForSelector('#engineBestMoves [data-engine-hints-ready="true"]', { timeout: 90000 });
+  const replyHintCount = await page.locator('#engineBestMoves .engine-hint-row').count();
+  if (replyHintCount < 2) throw new Error("The engine did not refresh the best-move suggestions after its reply.");
+  console.log("App engine sparring integration passed: Stockfish replied to e2-e4 and refreshed the best moves inline.");
 
   // Replay arrows must show historical positions without changing the live game.
   const liveFen = await page.locator(".chessboard").getAttribute("data-board-position");

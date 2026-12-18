@@ -63,3 +63,10 @@ Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Sto
 - Personal training now compares the played move with the stored candidate using normalized SAN as well as UCI.
 - This fixes legacy records where the displayed Stockfish candidate (for example Qe3#) and its stored UCI do not match, preventing a correct checkmate from being scored as incorrect.
 - Browser smoke test includes a legal Qe3# regression position and deliberately inconsistent legacy UCI metadata.
+
+
+## Release 5.2.3 – Live move suggestions during engine sparring
+- During a Stockfish game, the three strongest candidate moves for the player's current turn are calculated automatically and shown directly below the move list.
+- Each candidate includes a short continuation so the player can compare the ideas without leaving the board.
+- Suggestions refresh after every Stockfish reply and after undoing a move. The in-game buttons that previously switched to the separate analysis page have been removed.
+- Browser smoke tests verify the initial suggestions, refreshed suggestions after the engine reply, and the absence of an in-game navigation button to the analysis page.

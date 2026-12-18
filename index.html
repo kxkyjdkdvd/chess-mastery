@@ -92,6 +92,18 @@
     .v3-move{font-size:11px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#ffffff06}
     .v3-move .num{color:var(--muted);margin-right:4px}
     .v3-note{font-size:11px;color:var(--muted);line-height:1.6;margin-top:10px}
+    .engine-hints-panel{margin-top:13px;padding:13px;border:1px solid #40583f;border-radius:14px;background:#111a12}
+    .engine-hints-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+    .engine-hints-heading strong{font-size:11px;letter-spacing:.1em;color:#cce8bf}
+    .engine-hints-heading span{font-size:9px;color:var(--muted);letter-spacing:.08em}
+    .engine-hint-list{display:grid;gap:7px}
+    .engine-hint-row{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#ffffff05;min-width:0}
+    .engine-hint-rank{width:24px;height:24px;flex:0 0 24px;border-radius:7px;display:grid;place-items:center;background:#2c402d;color:#d4efc6;font-size:11px;font-weight:850}
+    .engine-hint-copy{min-width:0;display:grid;gap:3px}
+    .engine-hint-copy strong{font-size:14px;color:var(--text)}
+    .engine-hint-copy small{font-size:10px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+    .engine-hint-note{font-size:10px;line-height:1.5;color:var(--muted);margin:9px 2px 0}
+    .engine-hint-wait{font-size:11px;line-height:1.55;color:var(--muted);padding:10px;border:1px dashed #3b4b3b;border-radius:10px}
     .v3-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
     .v3-stat{background:#ffffff06;border:1px solid var(--line);border-radius:12px;padding:11px}.v3-stat b{display:block;font-size:18px}.v3-stat span{font-size:10px;color:var(--muted)}
     .v3-bar{height:8px;border-radius:20px;background:#29342a;overflow:hidden;margin:8px 0}.v3-bar span{display:block;height:100%;background:var(--green);width:0}
@@ -844,12 +856,12 @@ function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfo
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.2.2#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.2.3#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
-let engineReplayIndex=null,engineReplayAnimationMove=null,engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
+let engineReplayIndex=null,engineReplayAnimationMove=null,engineHintLines=[],engineHintFen="",engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
 function engineQueueMove(m){if(engineReplayIndex!==null)return;if(engineCoachMode&&!enginePuzzleMode){enginePendingMove=m.slice();engineResetCoachChecks();selected=-1;pendingPromotion=null;renderEngine();engineLog('Vor dem Zug: Arbeite die vier Denkfragen ehrlich durch.');return;}engineCommitMove(m);}
-function engineCommitMove(m){enginePendingMove=null;engineResetCoachChecks();enginePushMove(m,'player');selected=-1;pendingPromotion=null;renderEngine();if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));else engineLog(status(game).text);}
+function engineCommitMove(m){enginePendingMove=null;engineResetCoachChecks();engineHintLines=[];engineHintFen='';enginePushMove(m,'player');selected=-1;pendingPromotion=null;if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));renderEngine();if(status(game).done)engineLog(status(game).text);}
 function engineCoachToggle(){engineCoachMode=!engineCoachMode;data.v5.coachMode=engineCoachMode;if(!engineCoachMode&&enginePendingMove){enginePendingMove=null;engineResetCoachChecks();}saveData();renderEngine();toast(engineCoachMode?'Denk-Coach aktiviert.':'Denk-Coach pausiert.');}
 function engineCoachToggleCheck(key){if(!Object.prototype.hasOwnProperty.call(engineCoachChecks,key)||!enginePendingMove)return;engineCoachChecks[key]=!engineCoachChecks[key];renderEngine();}
 function engineConfirmMove(){if(!enginePendingMove)return;if(!Object.values(engineCoachChecks).every(Boolean)){toast('Beantworte zuerst alle vier Denkfragen.');return;}const move=enginePendingMove.slice();engineCommitMove(move);masteryRecord('coach');}
@@ -931,7 +943,7 @@ function engineMessage(line){
  if(line==='readyok'){clearTimeout(engineInitTimer);engineInitTimer=null;engineReady=true;engineFailure='';setEngineRetryVisible(false);engineLog('Stockfish ist bereit.');if(engineTask)sendEngineTask();return;}
  if(line.startsWith('info ')){
   const mp=Number((line.match(/\bmultipv (\d+)/)||[])[1]||1),cp=(line.match(/\bscore cp (-?\d+)/)||[])[1],mate=(line.match(/\bscore mate (-?\d+)/)||[])[1],pv=(line.match(/\bpv (.+)$/)||[])[1];
-  if(pv){engineLines[mp-1]={cp:cp===undefined?null:Number(cp),mate:mate===undefined?null:Number(mate),pv:pv.trim().split(/\s+/)};if(engineTask?.kind==='analysis')renderAnalysisResults();}
+  if(pv){engineLines[mp-1]={cp:cp===undefined?null:Number(cp),mate:mate===undefined?null:Number(mate),pv:pv.trim().split(/\s+/)};if(engineTask?.kind==='analysis')renderAnalysisResults();if(engineTask?.kind==='hints'){engineHintLines=engineLines.filter(Boolean).map(x=>({...x,pv:x.pv.slice()}));engineHintFen=engineTask.fen;renderEngineHintResults();}}
   return;
  }
  if(line.startsWith('bestmove ')){
@@ -939,6 +951,7 @@ function engineMessage(line){
   const task=engineTask;engineBusy=false;engineTask=null;
   if(!task)return;
   const u=line.split(/\s+/)[1];
+  if(task.kind==='hints'){engineHintLines=engineLines.filter(Boolean).map(x=>({...x,pv:x.pv.slice()}));engineHintFen=task.fen;renderEngineHintResults();engineLog(engineHintLines.length?'Deine besten Züge stehen direkt unter dem Brett.':'Stockfish konnte gerade keine Zugvorschläge liefern.');return;}
   if(task.kind==='review'){
    if(task.phase==='best'){
     task.bestWhite=engineScoreWhite(engineLines[0],task.beforeFen);task.phase='played';task.fen=task.afterFen;engineTask=task;sendEngineTask();return;
@@ -987,7 +1000,7 @@ function engineMessage(line){
    cmCompleteChessComMove(task,Math.max(0,loss));
    cmRunNextChessComMove();return;
   }
-  if(task.kind==='move'&&u&&u!=='(none)'){let candidates=engineLines.filter(x=>x?.pv?.length).map(x=>x.pv[0]);let chosen=u;if(candidates.length>1&&engineStyle!=='balanced'){const pick=engineStyle==='aggressive'?Math.min(1,candidates.length-1):engineStyle==='solid'?Math.min(2,candidates.length-1):Math.floor(Math.random()*candidates.length);chosen=candidates[pick]||u;}const m=legal(game).find(x=>uci(x)===chosen)||legal(game).find(x=>uci(x)===u);if(m){enginePushMove(m,'engine');renderEngine();if(!status(game).done&&game.t===enginePlayerSide)engineLog('Du bist am Zug.');else if(status(game).done)engineLog(status(game).text);}}
+  if(task.kind==='move'&&u&&u!=='(none)'){let candidates=engineLines.filter(x=>x?.pv?.length).map(x=>x.pv[0]);let chosen=u;if(candidates.length>1&&engineStyle!=='balanced'){const pick=engineStyle==='aggressive'?Math.min(1,candidates.length-1):engineStyle==='solid'?Math.min(2,candidates.length-1):Math.floor(Math.random()*candidates.length);chosen=candidates[pick]||u;}const m=legal(game).find(x=>uci(x)===chosen)||legal(game).find(x=>uci(x)===u);if(m){enginePushMove(m,'engine');if(!status(game).done&&game.t===enginePlayerSide){requestEngine('hints',fen(game),10);renderEngine();}else{renderEngine();if(status(game).done)engineLog(status(game).text);}}}
   else if(task.kind==='analysis'){analysisMessage='Analyse abgeschlossen.';renderAnalysisResults();engineLog('Analyse abgeschlossen.');}
  }
 }
@@ -1002,11 +1015,12 @@ function sendEngineTask(){
   engineWorker.postMessage('go depth '+(t.depth||(bulk?7:11)));
   engineSearchTimer=setTimeout(()=>{if(engineBusy&&engineTask===t)engineFail('Keine bestmove-Antwort innerhalb von 60 Sekunden.');},60000);
   if(t.kind==='move')engineLog('Stockfish berechnet deinen Gegnerzug …');
+  else if(t.kind==='hints')engineLog('Stockfish berechnet deine drei besten Züge …');
   else if(bulk)cmChessComStatus('Analysiere '+cmChessComCurrentLabel()+' …');
   else engineLog('Stellung wird analysiert …');
  }catch(error){engineFail('UCI-Befehl konnte nicht gesendet werden: '+String(error&&error.message||error));}
 }
-function requestEngine(kind,position,depth){if(!ensureEngine())return;engineTask={kind,fen:position,depth};if(engineReady)sendEngineTask();}
+function requestEngine(kind,position,depth){if(!ensureEngine())return;engineTask={kind,fen:position,depth};if(kind==='hints'){engineHintLines=[];engineHintFen=position;renderEngineHintResults();}if(engineReady)sendEngineTask();}
 function startEngineGame(reset=false){
  if(engineWorker){
   const oldWorker=engineWorker;engineWorker=null;
@@ -1018,7 +1032,7 @@ function startEngineGame(reset=false){
  engineReady=false;engineBusy=false;engineTask=null;engineFailure='';
  engineGameHistory=[];engineGameMoves=[];enginePuzzleMode=false;engineReplayIndex=null;engineReplayAnimationMove=null;enginePendingMove=null;engineResetCoachChecks();
  game=parseFen(START_FEN);selected=-1;lastMove=null;pendingPromotion=null;history=[];
- engineLines=[];engineLastEval=null;
+ engineLines=[];engineLastEval=null;engineHintLines=[];engineHintFen='';
  const c=document.getElementById('engineColor');if(c)enginePlayerSide=Number(c.value);
  const st=document.getElementById('engineStrength');if(st)engineStrength=Number(st.value);
  const sty=document.getElementById('engineStyle');if(sty)engineStyle=sty.value;
@@ -1026,6 +1040,7 @@ function startEngineGame(reset=false){
  renderEngine();
  if(!ensureEngine())return;
  if(game.t!==enginePlayerSide)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));
+ else requestEngine('hints',fen(game),10);
 }
 function enginePushMove(m,who){engineReplayAnimationMove=null;const before=cloneGame(game);const label=san(game,m),beforeFen=fen(game);game=apply(game,m);lastMove=[m[0],m[1]];boardMoveRevision++;engineGameHistory.push({before,who});engineGameMoves.push({san:label,uci:uci(m),who,beforeFen});data.moves=(data.moves||0)+1;saveData();}
 function engineBoardClick(i){
@@ -1067,7 +1082,7 @@ function engineUndo(){
  let n=0;
  do{const x=engineGameHistory.pop();game=cloneGame(x.before);engineGameMoves.pop();n++;}
  while(engineGameHistory.length&&game.t!==enginePlayerSide&&n<2);
- selected=-1;lastMove=null;engineReplayIndex=null;engineReplayAnimationMove=null;renderEngine();engineLog('Zug zurückgenommen.');
+ selected=-1;lastMove=null;engineReplayIndex=null;engineReplayAnimationMove=null;engineHintLines=[];engineHintFen='';requestEngine('hints',fen(game),10);renderEngine();engineLog('Zug zurückgenommen. Deine besten Züge werden neu berechnet.');
 }
 let engineReviewQueue=[],engineReviewIndex=0,engineReviewResults=[],engineReviewRunning=false;
 function engineScoreWhite(entry,positionFen){if(!entry)return 0;let value=entry.cp===null?(entry.mate===null?0:(entry.mate>0?100:-100)):entry.cp/100;return value*(parseFen(positionFen).t===1?1:-1);}
@@ -1085,11 +1100,32 @@ function renderEngineCoachPrompt(){
  const allDone=Object.values(engineCoachChecks).every(Boolean);
  return `<section class="engine-think-card"><div class="eyebrow">DENK-COACH · VOR DEM ZUG</div><h3>Dein Kandidat: ${safe(san(game,enginePendingMove))}</h3><p>Bevor du ziehst, prüfe diese vier Punkte bewusst. Es geht nicht darum, möglichst schnell alle Haken zu setzen, sondern die Fragen wirklich zu beantworten.</p><div class="engine-think-questions">${questions.map(([key,label],i)=>'<button class="engine-think-check '+(engineCoachChecks[key]?'checked':'')+'" data-action="engine-coach-check" data-check="'+key+'"><span class="engine-check-mark">'+(engineCoachChecks[key]?'✓':(i+1))+'</span><span>'+label+'</span></button>').join('')}</div><div class="v3-controls"><button class="btn small" data-action="engine-coach-cancel">Zug verwerfen</button><button class="btn primary" data-action="engine-coach-confirm" ${allDone?'':'disabled'}>Geprüft – Zug ausführen →</button></div></section>`;
 }
+function engineBestMovesMarkup(){
+ if(enginePuzzleMode)return '<div class="engine-hint-wait">In der Matt-Aufgabe werden die Hinweise über die Aufgabenlogik angezeigt.</div>';
+ if(!game)return '<div class="engine-hint-wait">Starte eine Partie, um Zugvorschläge zu sehen.</div>';
+ if(status(game).done)return '<div class="engine-hint-wait">Die Partie ist beendet. Du kannst die gespielten Züge weiterhin wiederholen.</div>';
+ if(engineReplayIndex!==null)return '<div class="engine-hint-wait">Du siehst eine frühere Stellung. Die Vorschläge beziehen sich weiterhin auf die aktuelle Partie.</div>';
+ if(game.t!==enginePlayerSide)return '<div class="engine-hint-wait">Stockfish ist am Zug. Direkt danach erscheinen hier deine drei besten Antworten.</div>';
+ const currentFen=fen(game);
+ if(engineHintFen!==currentFen||(engineTask?.kind==='hints'&&!engineHintLines.length)){
+  return '<div class="engine-hint-wait">Stockfish berechnet deine besten Züge für diese Stellung …</div>';
+ }
+ const lines=engineHintLines.filter(x=>x?.pv?.length).slice(0,3);
+ if(!lines.length)return '<div class="engine-hint-wait">'+safe(engineFailure||'Für diese Stellung sind noch keine Zugvorschläge verfügbar.')+'</div>';
+ const rows=lines.map((entry,index)=>{
+  const sanLine=pvSan(currentFen,entry.pv).split(/\s+/).filter(Boolean);
+  const first=sanLine.shift()||entry.pv[0];
+  const continuation=sanLine.slice(0,5).join(' · ');
+  return '<div class="engine-hint-row"><div class="engine-hint-rank">'+(index+1)+'</div><div class="engine-hint-copy"><strong>'+safe(first)+'</strong>'+(continuation?'<small>Weiter: '+safe(continuation)+'</small>':'')+'</div></div>';
+ }).join('');
+ return '<div class="engine-hint-list" data-engine-hints-ready="true">'+rows+'</div><p class="engine-hint-note">Die drei Kandidaten gelten für deine aktuelle Stellung. Die kurze Folge darunter zeigt, wie Stockfish weiterrechnen würde.</p>';
+}
+function renderEngineHintResults(){const root=document.getElementById('engineBestMoves');if(root)root.innerHTML=engineBestMovesMarkup();}
 function renderEngine(){
  const active=!!game,shownGame=active?engineReplayPosition():game;const st=active?status(shownGame):null;const replayTotal=engineGameHistory.length,replayPly=engineReplayIndex===null?replayTotal:engineReplayIndex,replaying=engineReplayIndex!==null;
  main.innerHTML=`${navButtons()}<div class="page-head"><div class="eyebrow">STOCKFISH 19 · ENGINE SPARRING</div><h1 class="h1">Spiele. Prüfe. Verstehe.</h1><p class="sub">Ein echter Engine-Gegner statt vorgetäuschter Spielstile. Schwierigkeitsstufe und Kandidaten-Auswahl sind einstellbar.</p></div>
- <div class="v3-panel"><div class="grid three"><label>Du spielst<select class="v3-select" id="engineColor"><option value="1" ${enginePlayerSide===1?'selected':''}>Weiß</option><option value="-1" ${enginePlayerSide===-1?'selected':''}>Schwarz</option></select></label><label>Engine-Stärke<select class="v3-select" id="engineStrength">${[2,4,6,8,10,12,14,16,18,20].map(x=>`<option value="${x}" ${engineStrength===x?'selected':''}>${['','', 'Sehr leicht','', 'Leicht','', 'Locker','', 'Mittel','', 'Anspruchsvoll','', 'Stark','', 'Sehr stark','', 'Experte','', 'Sehr schwer','', 'Maximal'][x]||'Stufe '+x}</option>`).join('')}</select></label><label>Spielstil-Auswahl<select class="v3-select" id="engineStyle"><option value="balanced" ${engineStyle==='balanced'?'selected':''}>Beste Engine-Linie</option><option value="aggressive" ${engineStyle==='aggressive'?'selected':''}>Etwas unberechenbarer</option><option value="solid" ${engineStyle==='solid'?'selected':''}>Alternative Top-Linie</option></select></label></div><div class="v3-controls"><button class="btn primary" data-action="engine-start">Neue Partie</button><button class="btn" data-action="engine-undo" ${!engineGameHistory.length||engineBusy||replaying?'disabled':''}>Zug zurücknehmen</button><button class="btn" data-action="engine-reset" ${!active?'disabled':''}>Neustart</button><button class="btn" data-action="engine-pgn" ${!engineGameMoves.length?'disabled':''}>PGN exportieren</button><button class="btn" data-action="engine-analyze" ${!active||engineBusy?'disabled':''}>Stellung analysieren</button><button class="btn" data-action="engine-review" ${!engineGameMoves.some(m=>m.who==='player')||engineBusy?'disabled':''}>Meine Züge prüfen</button><button class="btn ${engineCoachMode?'primary':''}" data-action="engine-coach-toggle">Denk-Coach: ${engineCoachMode?'AN':'AUS'}</button></div>
- ${active?`<div class="v3-grid" style="margin-top:16px"><section class="board-card"><div class="board-top"><div class="board-title">${enginePuzzleMode?'Matt-in-einem-Aufgabe':(shownGame.t===1?'Weiß':'Schwarz')+' am Zug'}</div><span class="tag muted">${st.text}</span></div><div class="board-frame">${renderBoard()}</div><div class="board-bottom"><span class="turn-text" id="engineReplayPosition">${replaying?'Zugansicht · '+replayPly+' / '+replayTotal:'Aktuelle Stellung · '+replayTotal+' / '+replayTotal}</span><div class="board-controls"><button class="btn small" data-action="engine-replay-back" ${replayPly<=0?'disabled':''} aria-label="Einen Zug zurück">←</button><button class="btn small" data-action="engine-replay-forward" ${replayPly>=replayTotal?'disabled':''} aria-label="Einen Zug vor">→</button><button class="btn small" data-action="engine-replay-live" ${!replaying?'disabled':''}>Zur aktuellen Stellung</button></div></div>${renderEngineCoachPrompt()}<div id="engineStatus" class="v3-status engine-board-status" aria-live="polite">${safe(engineStatusMessage)}</div><button id="engineRetryBoard" class="btn small engine-retry-board" data-action="engine-retry" ${engineFailure?'':'hidden'}>Engine erneut laden</button><div class="v3-moves">${engineGameMoves.map((m,i)=>`<span class="v3-move"><span class="num">${Math.floor(i/2)+1}${i%2? '…':'.'}</span>${safe(m.san)}</span>`).join('')}</div></section><aside class="v3-panel lesson-info"><div class="eyebrow">PARTIE-COACH</div><h3>Denke in Kandidatenzügen</h3><p class="v3-note">Vor jedem Zug: Was droht? Welche Schachs, Schlagzüge und direkten Drohungen gibt es? Was ist die beste Antwort des Gegners?</p><div class="v3-stat-grid"><div class="v3-stat"><b>${engineGameMoves.length}</b><span>Halbzüge</span></div><div class="v3-stat"><b>${engineGameMoves.filter(x=>x.who==='player').length}</b><span>Deine Züge</span></div><div class="v3-stat"><b>${engineGameHistory.length}</b><span>Historie</span></div></div><div class="v3-controls"><button class="btn small" data-action="engine-analyze">Diese Stellung analysieren</button></div><div class="v3-note">Die Engine-Bewertung ist eine technische Schätzung der Stellung, keine Garantie für das Ergebnis. Nach der Partie solltest du besonders die kritischen Entscheidungen prüfen.</div><div id="gameReviewResults">${renderGameReviewResults()}</div></aside></div>`:`<div class="v3-panel" style="margin-top:16px"><h3>So funktioniert das Sparring</h3><p class="v3-note">Wähle deine Farbe und Schwierigkeit. Wenn du Schwarz wählst, spielt die Engine den ersten Zug. Die Partie bleibt lokal in deinem Browser, solange du sie nicht exportierst.</p></div>`}`;
+ <div class="v3-panel"><div class="grid three"><label>Du spielst<select class="v3-select" id="engineColor"><option value="1" ${enginePlayerSide===1?'selected':''}>Weiß</option><option value="-1" ${enginePlayerSide===-1?'selected':''}>Schwarz</option></select></label><label>Engine-Stärke<select class="v3-select" id="engineStrength">${[2,4,6,8,10,12,14,16,18,20].map(x=>`<option value="${x}" ${engineStrength===x?'selected':''}>${['','', 'Sehr leicht','', 'Leicht','', 'Locker','', 'Mittel','', 'Anspruchsvoll','', 'Stark','', 'Sehr stark','', 'Experte','', 'Sehr schwer','', 'Maximal'][x]||'Stufe '+x}</option>`).join('')}</select></label><label>Spielstil-Auswahl<select class="v3-select" id="engineStyle"><option value="balanced" ${engineStyle==='balanced'?'selected':''}>Beste Engine-Linie</option><option value="aggressive" ${engineStyle==='aggressive'?'selected':''}>Etwas unberechenbarer</option><option value="solid" ${engineStyle==='solid'?'selected':''}>Alternative Top-Linie</option></select></label></div><div class="v3-controls"><button class="btn primary" data-action="engine-start">Neue Partie</button><button class="btn" data-action="engine-undo" ${!engineGameHistory.length||engineBusy||replaying?'disabled':''}>Zug zurücknehmen</button><button class="btn" data-action="engine-reset" ${!active?'disabled':''}>Neustart</button><button class="btn" data-action="engine-pgn" ${!engineGameMoves.length?'disabled':''}>PGN exportieren</button><button class="btn" data-action="engine-review" ${!engineGameMoves.some(m=>m.who==='player')||engineBusy?'disabled':''}>Meine Züge prüfen</button><button class="btn ${engineCoachMode?'primary':''}" data-action="engine-coach-toggle">Denk-Coach: ${engineCoachMode?'AN':'AUS'}</button></div>
+ ${active?`<div class="v3-grid" style="margin-top:16px"><section class="board-card"><div class="board-top"><div class="board-title">${enginePuzzleMode?'Matt-in-einem-Aufgabe':(shownGame.t===1?'Weiß':'Schwarz')+' am Zug'}</div><span class="tag muted">${st.text}</span></div><div class="board-frame">${renderBoard()}</div><div class="board-bottom"><span class="turn-text" id="engineReplayPosition">${replaying?'Zugansicht · '+replayPly+' / '+replayTotal:'Aktuelle Stellung · '+replayTotal+' / '+replayTotal}</span><div class="board-controls"><button class="btn small" data-action="engine-replay-back" ${replayPly<=0?'disabled':''} aria-label="Einen Zug zurück">←</button><button class="btn small" data-action="engine-replay-forward" ${replayPly>=replayTotal?'disabled':''} aria-label="Einen Zug vor">→</button><button class="btn small" data-action="engine-replay-live" ${!replaying?'disabled':''}>Zur aktuellen Stellung</button></div></div>${renderEngineCoachPrompt()}<div id="engineStatus" class="v3-status engine-board-status" aria-live="polite">${safe(engineStatusMessage)}</div><button id="engineRetryBoard" class="btn small engine-retry-board" data-action="engine-retry" ${engineFailure?'':'hidden'}>Engine erneut laden</button><div class="v3-moves">${engineGameMoves.map((m,i)=>`<span class="v3-move"><span class="num">${Math.floor(i/2)+1}${i%2? '…':'.'}</span>${safe(m.san)}</span>`).join('')}</div><div class="engine-hints-panel"><div class="engine-hints-heading"><strong>DEINE BESTEN ZÜGE</strong><span>STOCKFISH · LIVE</span></div><div id="engineBestMoves" aria-live="polite">${engineBestMovesMarkup()}</div></div></section><aside class="v3-panel lesson-info"><div class="eyebrow">PARTIE-COACH</div><h3>Denke in Kandidatenzügen</h3><p class="v3-note">Vor jedem Zug: Was droht? Welche Schachs, Schlagzüge und direkten Drohungen gibt es? Was ist die beste Antwort des Gegners?</p><div class="v3-stat-grid"><div class="v3-stat"><b>${engineGameMoves.length}</b><span>Halbzüge</span></div><div class="v3-stat"><b>${engineGameMoves.filter(x=>x.who==='player').length}</b><span>Deine Züge</span></div><div class="v3-stat"><b>${engineGameHistory.length}</b><span>Historie</span></div></div><div class="v3-note">Die besten Züge werden direkt unter dem Brett automatisch aktualisiert.</div><div class="v3-note">Die Engine-Bewertung ist eine technische Schätzung der Stellung, keine Garantie für das Ergebnis. Nach der Partie solltest du besonders die kritischen Entscheidungen prüfen.</div><div id="gameReviewResults">${renderGameReviewResults()}</div></aside></div>`:`<div class="v3-panel" style="margin-top:16px"><h3>So funktioniert das Sparring</h3><p class="v3-note">Wähle deine Farbe und Schwierigkeit. Wenn du Schwarz wählst, spielt die Engine den ersten Zug. Die Partie bleibt lokal in deinem Browser, solange du sie nicht exportierst.</p></div>`}`;
  const c=document.getElementById('engineColor');if(c)c.addEventListener('change',()=>enginePlayerSide=Number(c.value));const stEl=document.getElementById('engineStrength');if(stEl)stEl.addEventListener('change',()=>engineStrength=Number(stEl.value));const sy=document.getElementById('engineStyle');if(sy)sy.addEventListener('change',()=>engineStyle=sy.value);
 }
 function runCurrentAnalysis(){if(!game)return;analysisFen=fen(currentPage==='engine'?engineReplayPosition():game);currentPage='analysis';renderAnalysis();runFenAnalysis();updateNav();}
@@ -1860,7 +1896,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.2.2";
+const CHESS_MASTERY_RELEASE = "5.2.3";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();
