@@ -183,6 +183,16 @@ try {
   if (studyLinks < 3) throw new Error("Master Path research references are missing.");
   const weekText = await page.locator(".v5-week-focus").first().textContent();
   if (!weekText?.includes("Fokus")) throw new Error("Four-week curriculum focus did not render.");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.mobile-nav [data-page="mastery"]').click();
+  const mobileLayout = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewport: window.innerWidth,
+    weekFocusBorder: getComputedStyle(document.querySelector(".v5-week-focus")).borderLeftWidth
+  }));
+  if (mobileLayout.width > mobileLayout.viewport + 1) throw new Error("Master Path has horizontal overflow on mobile: " + JSON.stringify(mobileLayout));
+  if (mobileLayout.weekFocusBorder === "0px") throw new Error("Four-week focus styling is not applied on mobile.");
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('[data-action="mastery-task"][data-task="sparring"]').click();
   await page.waitForSelector('[data-action="engine-coach-toggle"]');
   const coachToggleText = await page.locator('[data-action="engine-coach-toggle"]').textContent();
