@@ -175,7 +175,13 @@ try {
   }, undefined, { timeout: 90000 });
   console.log("App analysis integration passed: visible evaluation and completed status.");
 
-  await page.locator('[data-page="mastery"]').first().click();
+  await page.locator('[data-page="games"]').first().click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.mobile-nav [data-page="mastery"]').click();
+  await page.waitForSelector(".v5-hero");
+  if (!(await page.locator(".v5-hero").isVisible())) throw new Error("Tapping Master on the mobile navigation did not display the Master Path.");
+  const masterHitTarget = await page.locator('.mobile-nav [data-page="mastery"]').boundingBox();
+  if (!masterHitTarget || masterHitTarget.width < 60) throw new Error("Master Path mobile navigation hit target is too narrow: " + JSON.stringify(masterHitTarget));
   await page.waitForSelector(".v5-task");
   const masteryTasks = await page.locator(".v5-task").count();
   if (masteryTasks !== 4) throw new Error("Master Path should render four daily training tasks, got " + masteryTasks);
@@ -197,7 +203,7 @@ try {
   await page.waitForSelector('[data-action="engine-coach-toggle"]');
   const coachToggleText = await page.locator('[data-action="engine-coach-toggle"]').textContent();
   if (!coachToggleText?.includes("AN")) throw new Error("Master Path did not enable the sparring thinking coach.");
-  console.log("Master Path integration passed: daily tasks, four-week curriculum, research references and coach launch.");
+  console.log("Master Path integration passed: mobile navigation, visible content, daily tasks, curriculum, research references and coach launch.");
 
   await page.locator('[data-page="engine"]').first().click();
   await page.locator('#engineColor').selectOption("1");
@@ -244,6 +250,7 @@ try {
   if (!latestLabel?.includes("Aktuelle Stellung · 2 / 2")) throw new Error("Replay forward did not return to the live position: " + latestLabel);
   if (replayedFen !== liveFen) throw new Error("Replay forward changed the live sparring position.");
   console.log("App engine replay integration passed: arrows replay the same move sequence without rolling back the live game.");
+  if (pageErrors.length) throw new Error("Uncaught app runtime errors after navigation and interaction: " + pageErrors.join(" | "));
 } finally {
   if (browser) await browser.close();
   await new Promise(resolveClose => server.close(resolveClose));
