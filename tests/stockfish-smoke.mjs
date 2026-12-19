@@ -300,6 +300,7 @@ try {
 
   // Drag-and-drop must execute a legal move, not merely select a square.
   await page.evaluate(() => {
+    currentPage = "engine";
     enginePendingMove = null; engineReplayIndex = null; enginePuzzleMode = false;
     engineCoachMode = false; engineBusy = false; engineTask = null; enginePlayerSide = 1;
     settings.pieceAnimationMs = 220;
@@ -320,7 +321,6 @@ try {
     await page.waitForFunction(() => engineGameMoves.some(move => move.uci === "e2e4"), undefined, { timeout: 5000 });
   } catch (error) {
     const debug = await page.evaluate(() => ({
-      drag: window.__cmDragDebug || null,
       pointerActive: !!boardPointerDrag,
       selected,
       currentPage,

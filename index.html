@@ -1017,7 +1017,7 @@ document.addEventListener('pointerdown',event=>{
  document.body.appendChild(ghost);originalPiece.style.opacity='0';
  boardPointerDrag={from,pointerId:event.pointerId,x:event.clientX,y:event.clientY,rect,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,originalPiece,ghost,moved:false,wasSelected:selected===from};
  try{square.setPointerCapture(event.pointerId);}catch(e){}
- window.__cmDragDebug={phase:'down',from,pointerId:event.pointerId,x:event.clientX,y:event.clientY};
+ 
  selected=from;boardShowDragTargets(from);event.preventDefault();
 });
 document.addEventListener('pointermove',event=>{
@@ -1025,7 +1025,7 @@ document.addEventListener('pointermove',event=>{
  const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
  if(!drag.moved&&Math.hypot(dx,dy)<7)return;
  drag.moved=true;
- window.__cmDragDebug={...(window.__cmDragDebug||{}),phase:'move',x:event.clientX,y:event.clientY,moved:true};
+ 
  const left=event.clientX-drag.offsetX,top=event.clientY-drag.offsetY;
  drag.ghost.style.transform='translate3d('+(left-drag.rect.left)+'px,'+(top-drag.rect.top)+'px,0)';
  event.preventDefault();
@@ -1041,7 +1041,7 @@ document.addEventListener('pointerup',event=>{
  }
  const target=boardSquareAtPoint(event.clientX,event.clientY),to=target?Number(target.dataset.square):-1;
  const move=to>=0?legal(game).find(m=>m[0]===drag.from&&m[1]===to):null;
- window.__cmDragDebug={...(window.__cmDragDebug||{}),phase:'up',from:drag.from,to,targetFound:!!target,move:move?uci(move):null,x:event.clientX,y:event.clientY,dragged:drag.moved};
+ 
  boardIgnoredClick={from:drag.from,to,time:Date.now()};event.preventDefault();
  if(!move){boardDragReturn(drag);return;}
  const targetRect=target.getBoundingClientRect(),left=targetRect.left+(targetRect.width-drag.rect.width)/2,top=targetRect.top+(targetRect.height-drag.rect.height)/2;
