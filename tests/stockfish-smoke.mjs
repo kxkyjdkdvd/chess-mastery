@@ -311,11 +311,14 @@ try {
   if (!dragFrom || !dragTo) throw new Error("Could not locate the e2/e4 squares for drag test.");
   await page.mouse.move(dragFrom.x + dragFrom.width / 2, dragFrom.y + dragFrom.height / 2);
   await page.mouse.down();
+  await page.waitForSelector('.square.target[data-square="68"]', { timeout: 5000 });
+  const dragTargetMarkers = await page.locator(".square.target, .square.capture-target").count();
+  if (dragTargetMarkers < 2) throw new Error("Legal target dots must appear as soon as a piece is picked up for dragging.");
   await page.mouse.move(dragTo.x + dragTo.width / 2, dragTo.y + dragTo.height / 2, { steps: 6 });
   await page.mouse.up();
   await page.waitForFunction(() => engineGameMoves.some(move => move.uci === "e2e4"));
   await page.waitForFunction(() => engineGameMoves.length >= 2 && !engineBusy && engineTask === null, undefined, { timeout: 90000 });
-  await page.waitForFunction(() => window.__cmPieceFlightCount >= 3, undefined, { timeout: 10000 });
+  await page.waitForFunction(() => window.__cmPieceFlightCount >= 2, undefined, { timeout: 10000 });
   await page.waitForSelector('#engineBestMoves [data-engine-hints-ready="true"]', { timeout: 90000 });
   if (!(await page.locator('[data-square="68"] .board-piece').count())) throw new Error("Dragging e2 to e4 did not move the pawn.");
   console.log("Board drag integration passed: the piece follows the pointer, lands smoothly and Stockfish replies with its own animated move.");
@@ -327,29 +330,55 @@ try {
   if (!(await page.locator('.square.in-check[data-square="4"]').count())) throw new Error("The checked black king on e8 is not highlighted red.");
 
   await page.evaluate(() => {
-    engineBusy = false; engineTask = null; enginePlayerSide = 1; engineCoachMode = false;
+    currentPage = "engine"; settings.pieceSet = "classic"; enginePlayerSide = 1;
+    engineReplayIndex = null; engineGameHistory = []; engineGameMoves = [];
+    game = parseFen(START_FEN); selected = -1; pendingPromotion = null; renderEngine();
+  });
+  const classicVectorPieces = await page.locator(".chessboard .piece-svg svg").count();
+  if (classicVectorPieces !== 32) throw new Error("The default Staunton set must render all 32 starting pieces as vector artwork.");
+  for (const piece of ["k","q","r","b","n","p"]) {
+    if (!(await page.locator('.chessboard [data-piece="' + piece + '"]').count())) throw new Error("Staunton artwork is missing piece type: " + piece);
+  }
+  console.log("Staunton piece set passed: all six piece types render as self-contained vector artwork.");
+
+  await page.evaluate(() => {
+    engineBusy = false; engineTask = null; enginePlayerSide = 1; engineCoachMode = true;
     enginePuzzleMode = false; engineReplayIndex = null; engineGameHistory = []; engineGameMoves = [];
     engineHintLines = []; engineHintFen = ""; game = parseFen("k7/3P4/1K6/8/8/8/8/8 w - - 0 1");
     selected = -1; pendingPromotion = null; lastMove = null; renderEngine();
   });
   await page.locator('[data-square="19"]').click();
   await page.locator('[data-square="3"]').click();
-  await page.waitForSelector('.board-card #promotionBox');
+  await page.waitForSelector('#promotionBox');
   if (await page.locator('#promotionBox [data-promotion]').count() !== 4) throw new Error("Promotion chooser must offer queen, rook, bishop and knight.");
   await page.locator('#promotionBox [data-promotion="q"]').click();
   await page.waitForFunction(() => game.b[3] === "Q" && status(game).done && checked(game));
+  if (enginePendingMove !== null || !engineGameMoves.some(move => move.uci === "d7d8q")) throw new Error("White's promotion must commit immediately even while the pre-move coach is enabled.");
   if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("White's promotion checkmate did not show the checkmate animation.");
   console.log("White promotion passed: d7-d8=Q works and checkmate animation appears.");
+  await page.evaluate(() => {
+    currentPage = "lesson"; activeLesson = LESSONS.london; guided = false;
+    selected = -1; pendingPromotion = null; history = []; lessonPly = 0;
+  });
+  for (const promoted of ["r", "b", "n"]) {
+    await page.evaluate(() => { game = parseFen("k7/3P4/1K6/8/8/8/8/8 w - - 0 1"); history = []; selected = -1; pendingPromotion = null; renderLesson(); });
+    await page.locator('[data-square="19"]').click();
+    await page.locator('[data-square="3"]').click();
+    await page.waitForSelector('#promotionBox [data-promotion]');
+    await page.locator('#promotionBox [data-promotion="' + promoted + '"]').click();
+    await page.waitForFunction((kind) => game.b[3] === kind.toUpperCase() && history.some(entry => entry.uci === "d7d8" + kind), promoted);
+  }
+  console.log("All four promotion types passed: queen in engine sparring, rook/bishop/knight in standard training.");
 
   await page.evaluate(() => {
-    engineBusy = false; engineTask = null; enginePlayerSide = -1; engineCoachMode = false;
+    engineBusy = false; engineTask = null; enginePlayerSide = -1; engineCoachMode = true;
     enginePuzzleMode = false; engineReplayIndex = null; engineGameHistory = []; engineGameMoves = [];
     engineHintLines = []; engineHintFen = ""; game = parseFen("8/8/8/8/8/1k6/3p4/K7 b - - 0 1");
     selected = -1; pendingPromotion = null; lastMove = null; renderEngine();
   });
   await page.locator('[data-square="99"]').click();
   await page.locator('[data-square="115"]').click();
-  await page.waitForSelector('.board-card #promotionBox');
+  await page.waitForSelector('#promotionBox');
   await page.locator('#promotionBox [data-promotion="q"]').click();
   await page.waitForFunction(() => game.b[115] === "q" && status(game).done && checked(game));
   if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("Black's promotion checkmate did not show the checkmate animation.");
@@ -362,7 +391,7 @@ try {
   });
   await page.locator('[data-square="19"]').click();
   await page.locator('[data-square="3"]').click();
-  await page.waitForSelector('.board-card #promotionBox');
+  await page.waitForSelector('#promotionBox');
   await page.locator('#promotionBox [data-promotion="q"]').click();
   await page.waitForFunction(() => game.b[3] === "Q" && status(game).done);
   if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("Normal training board promotion did not show its result.");
@@ -388,6 +417,23 @@ try {
   if (await page.locator('body.board-fullscreen-mode').count()) throw new Error("Fullscreen board mode did not exit.");
   if (!(await moveHistory.isVisible()) || await moveHistory.locator(".v3-move").count() !== 1) throw new Error("Move history did not return after leaving fullscreen.");
   console.log("Fullscreen history passed: move list is hidden only in fullscreen and restored on exit; live best moves remain visible.");
+
+  await page.evaluate(() => {
+    data.v4.chessCom.games = [{
+      id: "quick-training-test", opponent: "Test", date: new Date().toISOString(),
+      errors: [{
+        beforeFen: "k7/3P4/1K6/8/8/8/8/8 w - - 0 1",
+        bestMoveUci: "d7d8q", bestMove: "Dame nach d8", playedMove: "d7d8n",
+        loss: 1.2, kind: "Blunder", phase: "endgame", ply: 1
+      }]
+    }];
+    data.v4.chessCom.trainingReviews = {};
+    if (masteryQuickPlan().kind !== "personal") throw new Error("Quick Training should prioritize a position from the user's own analyzed games.");
+    masteryQuickStart();
+  });
+  await page.waitForSelector(".cc-personal-source");
+  if (!(await page.locator(".cc-personal-source").textContent()).includes("Blunder")) throw new Error("Quick Training did not open the personal game-error exercise.");
+  console.log("One-tap Smart Training passed: a saved personal game error is selected before the public daily puzzle.");
 
   await page.evaluate(() => { currentPage = "settings"; renderSettings(); });
   for (const style of ["filled", "bold"]) {

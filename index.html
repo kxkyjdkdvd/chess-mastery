@@ -248,6 +248,22 @@ body{background:radial-gradient(ellipse at 82% -18%,#20394b 0,transparent 38%),r
 .square{position:relative}
 .board-piece{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:1;will-change:transform}
 .square .coord{z-index:2;pointer-events:none}
+.piece.set-classic{font-family:inherit;color:inherit;text-shadow:none;filter:none;background:transparent}
+.piece-svg{display:inline-grid;width:1em;height:1em;place-items:center;line-height:1;vertical-align:middle}
+.piece-svg svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1.4px 1.2px #0008)}
+.piece.set-classic.white{color:#f4eedc;--piece-outline:#645f50;--piece-detail:#fffdf1}
+.piece.set-classic.black{color:#414a43;--piece-outline:#141c17;--piece-detail:#aeb8af}
+.piece-svg .piece-body{fill:currentColor;stroke:var(--piece-outline);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.piece-svg .piece-detail{fill:none;stroke:var(--piece-detail);stroke-width:2;stroke-linecap:round;opacity:.82}
+.piece-svg .piece-orb{fill:var(--piece-detail);stroke:var(--piece-outline);stroke-width:1.5}
+.promotion-backdrop{position:fixed;inset:0;z-index:10999;border:0;border-radius:0;background:#000a;cursor:default}
+.promotion-chooser{position:fixed;z-index:11000;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 36px);overflow:auto;margin:0!important;padding:18px!important;border:1px solid #65855b!important;box-shadow:0 24px 80px #000c;background:#19231b!important}
+.promotion-chooser h3{margin:0 0 6px;font-size:16px}
+.promotion-chooser p{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.promotion-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.promotion-choice{min-height:84px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:8px 4px!important}
+.promotion-choice .piece{font-size:clamp(34px,10vw,46px);margin:0}
+.promotion-choice span:last-child{font-size:10px;font-weight:800}
 .cm-animation-control{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 8px}
 .cm-animation-control strong{font-variant-numeric:tabular-nums;color:var(--accent,#b7e29b)}
 .cm-range{width:100%;accent-color:var(--accent,#b7e29b)}
@@ -543,7 +559,7 @@ for (const opening of OPENING_LIBRARY) {
   }
 }
 
-const PIECE_SET_INFO={classic:{name:'Klassisch',desc:'Traditionelle, helle und dunkle Figuren'},filled:{name:'Voll gefüllt',desc:'Massive Figuren-Silhouetten statt hohler Konturen'},bold:{name:'Kontrast',desc:'Kräftige, gefüllte Figuren mit deutlicher Kontur'},modern:{name:'Modern',desc:'Figuren auf kontrastierenden Plättchen'},wood:{name:'Holz',desc:'Warme, geschnitzte Optik'},minimal:{name:'Minimal',desc:'Klare Buchstaben in runden Formen'}};
+const PIECE_SET_INFO={classic:{name:'Staunton',desc:'Ausgearbeitete klassische Turnierfiguren mit klarer Silhouette'},filled:{name:'Voll gefüllt',desc:'Massive Figuren-Silhouetten statt hohler Konturen'},bold:{name:'Kontrast',desc:'Kräftige, gefüllte Figuren mit deutlicher Kontur'},modern:{name:'Modern',desc:'Figuren auf kontrastierenden Plättchen'},wood:{name:'Holz',desc:'Warme, geschnitzte Optik'},minimal:{name:'Minimal',desc:'Klare Buchstaben in runden Formen'}};
 const BOARD_THEME_INFO={green:{name:'Turniergrün',desc:'Klassischer Schachbrett-Look'},blue:{name:'Kühles Blau',desc:'Blaugraue Felder'},walnut:{name:'Walnuss',desc:'Warme Holzfarben'},slate:{name:'Schiefer',desc:'Zurückhaltende Grautöne'}};
 const SETTINGS_STORE='chess-mastery-settings-v2';
 let cmSettingsStorageKey=SETTINGS_STORE;
@@ -552,7 +568,24 @@ let settings=loadSettings();
 function saveSettings(){try{localStorage.setItem(cmSettingsStorageKey,JSON.stringify(settings));cmQueueCloudSave();}catch(e){toast('Einstellungen konnten nicht lokal gespeichert werden.');}}
 function applyAppearance(){document.documentElement.dataset.boardTheme=settings.boardTheme;}
 const FILLED_GLYPHS={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
-function renderPiece(p){const style=settings.pieceSet||'classic';if(style==='minimal'){const letters={K:'K',Q:'D',R:'T',B:'L',N:'S',P:'B',k:'K',q:'D',r:'T',b:'L',n:'S',p:'B'};return `<span class="piece ${side(p)===1?'white':'black'} set-minimal">${letters[p]}</span>`;}const symbol=(style==='filled'||style==='bold')?FILLED_GLYPHS[p]:glyph[p];return `<span class="piece ${side(p)===1?'white':'black'} set-${style}">${symbol}</span>`;}
+const STAUNTON_ART={
+ p:'<path class="piece-body" d="M18 91 Q19 85 25 83 L40 80 L43 70 Q34 64 34 55 Q34 45 43 40 Q38 34 38 27 A12 12 0 0 1 62 27 Q62 34 57 40 Q66 45 66 55 Q66 64 57 70 L60 80 L75 83 Q81 85 82 91 L82 95 L18 95 Z"/><path class="piece-detail" d="M27 88 H73 M42 76 H58"/>',
+ r:'<path class="piece-body" d="M16 91 Q17 85 24 83 L30 80 L30 31 L24 25 L24 11 L39 11 L39 21 L46 21 L46 11 L54 11 L54 21 L61 21 L61 11 L76 11 L76 25 L70 31 L70 80 L76 83 Q83 85 84 91 L84 95 L16 95 Z"/><path class="piece-detail" d="M32 37 H68 M32 75 H68 M31 84 H69"/>',
+ n:'<path class="piece-body" d="M15 92 Q16 86 23 84 L31 81 L29 68 Q24 58 29 47 Q32 39 42 32 L47 15 L57 30 Q68 28 75 40 L85 48 L76 58 L66 58 Q65 69 61 78 L77 83 Q84 86 85 92 L85 95 L15 95 Z"/><path class="piece-detail" d="M37 39 Q46 35 54 42 L61 51 M34 58 Q42 64 54 60 M31 80 H68"/><circle class="piece-orb" cx="62" cy="40" r="3"/>',
+ b:'<path class="piece-body" d="M17 91 Q18 85 25 83 L39 80 L43 70 Q35 62 35 50 Q35 39 44 31 Q42 24 44 17 Q46 8 50 7 Q54 8 56 17 Q58 24 56 31 Q65 39 65 50 Q65 62 57 70 L61 80 L75 83 Q82 85 83 91 L83 95 L17 95 Z"/><path class="piece-detail" d="M35 88 H65 M49 20 L57 30 M44 52 Q50 47 56 52"/>',
+ q:'<path class="piece-body" d="M16 91 Q17 85 24 83 L35 80 L40 69 Q34 61 34 53 L26 38 L39 45 L40 29 L50 41 L60 29 L61 45 L74 38 L66 53 Q66 61 60 69 L65 80 L76 83 Q83 85 84 91 L84 95 L16 95 Z"/><path class="piece-detail" d="M28 87 H72 M40 75 H60"/><circle class="piece-orb" cx="26" cy="34" r="5"/><circle class="piece-orb" cx="40" cy="25" r="5"/><circle class="piece-orb" cx="50" cy="37" r="5"/><circle class="piece-orb" cx="60" cy="25" r="5"/><circle class="piece-orb" cx="74" cy="34" r="5"/>',
+ k:'<path class="piece-body" d="M16 91 Q17 85 24 83 L38 80 L42 69 Q34 61 34 51 Q34 40 44 33 L44 25 L56 25 L56 33 Q66 40 66 51 Q66 61 58 69 L62 80 L76 83 Q83 85 84 91 L84 95 L16 95 Z"/><path class="piece-body" d="M46 7 H54 V18 H65 V26 H54 V36 H46 V26 H35 V18 H46 Z"/><path class="piece-detail" d="M29 88 H71 M43 74 H57"/>'
+};
+function renderPiece(p){
+ const style=settings.pieceSet||'classic',color=side(p)===1?'white':'black';
+ if(style==='classic'){
+  const kind=String(p).toLowerCase();
+  return '<span class="piece piece-svg '+color+' set-classic" data-piece="'+kind+'" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false" aria-hidden="true">'+STAUNTON_ART[kind]+'</svg></span>';
+ }
+ if(style==='minimal'){const letters={K:'K',Q:'D',R:'T',B:'L',N:'S',P:'B',k:'K',q:'D',r:'T',b:'L',n:'S',p:'B'};return '<span class="piece '+color+' set-minimal">'+letters[p]+'</span>';}
+ const symbol=(style==='filled'||style==='bold')?FILLED_GLYPHS[p]:glyph[p];
+ return '<span class="piece '+color+' set-'+style+'">'+symbol+'</span>';
+}
 function validateOpeningLibrary(){let count=0;for(const opening of OPENING_LIBRARY){for(const variation of opening.variations){let s=parseFen(opening.fen);for(let i=0;i<variation.moves.length;i++){const move=variation.moves[i][0];const m=legal(s).find(x=>uci(x)===move);if(!m)throw new Error('Ungültige Eröffnungsvariante '+opening.id+'/'+variation.id+' bei Halbzug '+(i+1)+': '+move+' aus '+fen(s));s=apply(s,m);}count++;}}return count;}
 
 function dueReview(){return REVIEW.filter(x=>{const r=data.review[x.id];if(r)return r.due<=Date.now();return !!data.done[REVIEW_LESSON[x.id]];});}
@@ -637,6 +670,14 @@ function masteryRecentTrend(){
  const recent=average(games.slice(0,3)),previous=average(games.slice(3,6)),change=previous-recent;
  return {value:(change>0?'+':'')+change.toFixed(2),label:change>=.05?'Weniger Bewertungsverlust als in den drei Partien davor':change<=-.05?'Mehr Bewertungsverlust als in den drei Partien davor':'Im Vergleich zu den drei vorherigen Partien ähnlich',recent:recent.toFixed(2),previous:previous.toFixed(2)};
 }
+function masteryQuickPlan(){
+ const errors=cmPersonalErrors(),due=errors.filter(item=>Number(item.review?.due||0)<=Date.now());
+ const pending=(cmChessComState().pendingGames||[]).length;
+ if(due.length)return {kind:'personal',title:'Deine eigenen Fehler sind fällig',detail:due.length+' kritische Stellung(en) aus deinen analysierten Partien warten auf eine Wiederholung.'};
+ if(errors.length)return {kind:'personal',title:'Lerne aus einer deiner kritischen Stellungen',detail:'Noch keine Wiederholung ist fällig. Du übst eine Stellung aus deinen eigenen Partien erneut.'};
+ return {kind:'puzzle',title:'Ein frisches Taktikproblem',detail:(pending?pending+' eigene Partie(n) warten noch auf Analyse. ':'')+'Bis persönliche Fehlerstellungen bereitstehen, nutzt du das Lichess-Tagespuzzle oder eine geprüfte Offline-Aufgabe.'};
+}
+function masteryQuickStart(){const plan=masteryQuickPlan();if(plan.kind==='personal'){cmStartPersonalTraining();return;}setPage('tactics');loadV4DailyPuzzle();}
 function masteryPlan(){
  cmEnsureV5Data();
  const today=masteryToday(),personal=cmPersonalErrors(),duePersonal=personal.filter(e=>Number(e.review?.due||0)<=Date.now()).length,dueCards=dueReview().length;
@@ -657,9 +698,10 @@ function masteryStartTask(id){
 function renderMastery(){
  cmEnsureV5Data();
  const plan=masteryPlan(),done=plan.filter(x=>x.done).length,weak=masteryWeakness(),v=data.v5,week=masteryCurrentWeek(),trend=masteryRecentTrend();
- const percent=Math.round(done/plan.length*100),daily=masteryToday(),streak=v.streak||0,coachMoves=v.coachMoves||0;
+ const percent=Math.round(done/plan.length*100),daily=masteryToday(),streak=v.streak||0,coachMoves=v.coachMoves||0,quick=masteryQuickPlan();
  main.innerHTML=navButtons()+`
  <section class="v5-hero"><div class="eyebrow">CHESS MASTERY · MASTER PATH</div><h1 class="h1">Nicht raten. Erkennen. Rechnen. Entscheiden.</h1><p class="sub">Du trainierst die Denkprozesse hinter guten Zügen: Muster erkennen, Kandidaten vergleichen, gegnerische Antworten berechnen und Fehler gezielt abbauen.</p><div class="v5-hero-stats"><div><b>${streak}</b><span>Tage Trainingsserie</span></div><div><b>${coachMoves}</b><span>bewusst geprüfte Züge</span></div><div><b>${v.personalReviews||0}</b><span>eigene Fehler wiederholt</span></div></div></section>
+ <section class="cm-focus-card" style="margin-bottom:18px"><div><div class="eyebrow">DEINE NÄCHSTE 5-MINUTEN-LERNRUNDE</div><strong>${safe(quick.title)}</strong><p>${safe(quick.detail)}</p></div><button class="btn primary" data-action="mastery-quick-start">Jetzt trainieren →</button></section>
  <div class="section-head"><div><div class="section-title">Dein Trainingsplan für heute</div><div class="section-desc">25 Minuten fokussiertes Training statt endloser Partien ohne Auswertung.</div></div><span class="tag">${done}/${plan.length} erledigt</span></div>
  <div class="v5-progress"><div><span style="width:${percent}%"></span></div><small>${percent}% Tagesplan</small></div>
  <div class="v5-plan">${plan.map((x,i)=>'<article class="v5-task '+(x.done?'done':'')+'"><div class="v5-task-top"><span class="v5-task-num">'+(i+1)+'</span><span class="v5-time">'+x.time+'</span><span class="v5-task-status">'+(x.done?'✓ ERLEDIGT':'OFFEN')+'</span></div><h3>'+safe(x.title)+'</h3><p>'+safe(x.detail)+'</p><button class="btn '+(x.done?'':'primary')+' small" data-action="mastery-task" data-task="'+x.id+'">'+(x.done?'Noch einmal üben':safe(x.button))+'</button></article>').join('')}</div>
@@ -690,7 +732,7 @@ const main=document.getElementById('mainContent');
 function toast(msg){const root=document.getElementById('toastRoot');root.innerHTML='<div class="toast"></div>';root.firstChild.textContent=msg;setTimeout(()=>{root.innerHTML='';},2400);}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function setPage(page){
-  if(currentPage!==page){clearBoardMoveFlight();if(boardPointerDrag){boardDragRestore(boardPointerDrag);boardPointerDrag=null;}}
+  if(currentPage!==page){clearBoardMoveFlight();if(boardPointerDrag){boardDragRestore(boardPointerDrag);boardPointerDrag=null;}pendingPromotion=null;document.getElementById('promotionBox')?.remove();document.getElementById('promotionBackdrop')?.remove();}
   if(currentPage!==page&&document.body.classList.contains('board-fullscreen-mode')){document.body.classList.remove('board-fullscreen-mode');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});}
   if(page==='memory'&&currentPage!=='memory'){quizChoice=null;quizRevealed=false;}
   currentPage=page;
@@ -729,7 +771,7 @@ function renderHome(){
   const completed=OPENING_LIBRARY.reduce((sum,op)=>sum+op.variations.reduce((n,v)=>n+(v2IsDone(op,v,1)?1:0)+(v2IsDone(op,v,-1)?1:0),0),0);
   const due=dueReview().length;
   const cc=cmChessComState(),stats=cc.stats||{};
-  const recommendation=cmChessComRecommendations(cc);
+  const recommendation=cmChessComRecommendations(cc),quick=masteryQuickPlan();
   const waiting=(cc.pendingGames||[]).length;
   const analysed=stats.gamesAnalyzed||0;
   const moves=stats.movesAnalyzed||0;
@@ -753,6 +795,8 @@ function renderHome(){
     </div>
     <div class="section-head"><div><div class="section-title">Dein nächster Trainingsschritt</div><div class="section-desc">Abgeleitet aus deinem Lernfortschritt und deinen Partieanalysen.</div></div></div>
     <section class="cm-focus-card"><div><div class="eyebrow">EMPFEHLUNG</div><strong>${safe(recommendation.title)}</strong><p>${safe(recommendation.text)}</p></div><button class="btn primary" data-page="${recommendation.action}">${safe(recommendation.button)}</button></section>
+    <div class="section-head"><div><div class="section-title">Eine Lernrunde, wenn du gerade Zeit hast</div><div class="section-desc">Eine Aufgabe aus deinen Partien – oder ein aktuelles Online-Puzzle.</div></div></div>
+    <section class="cm-focus-card"><div><div class="eyebrow">5-MINUTEN-SMART-TRAINING</div><strong>${safe(quick.title)}</strong><p>${safe(quick.detail)}</p></div><button class="btn primary" data-action="mastery-quick-start">Jetzt trainieren →</button></section>
     <div class="section-head"><div><div class="section-title">Deine Trainingsbereiche</div><div class="section-desc">Wähle, woran du heute arbeiten möchtest.</div></div></div>
     <div class="grid two">
       <article class="card interactive" data-page="mastery"><div class="card-icon">✦</div><h3>Master Path</h3><p>Dein täglicher, adaptiver Trainingsplan: erkennen, rechnen, spielen und aus Fehlern lernen.</p><div class="card-foot"><span>25 Minuten fokussiert trainieren</span><span>→</span></div></article>
@@ -902,7 +946,22 @@ function moveSelected(m){if(!game||status(game).done)return;const expected=guide
   selected=-1;pendingPromotion=null;saveData();renderLesson();if(completedNow){updateLessonMessage('Sehr gut! Du hast die Beispielvariante abgeschlossen. Spiele sie später ohne Hilfe erneut, damit das Wissen langfristig sitzt.','success');}else if(!guided){updateLessonMessage(game.lastExplanation,'');}else{updateLessonMessage(game.lastExplanation,'success');}}
 function boardClick(i){if(currentPage==='personal'){cmPersonalTrainingBoardClick(i);return;}if(currentPage==='tactics'&&v4Puzzle&&v4Puzzle.status==='active'){v4PuzzleBoardClick(i);return;}if(currentPage==='v2lesson'){v2BoardClick(i);return;}if(currentPage==='engine'){engineBoardClick(i);return;}if(!game||status(game).done||pendingPromotion)return;const moves=legal(game);if(selected>=0){const choices=moves.filter(m=>m[0]===selected&&m[1]===i);if(choices.length){if(choices.length>1){pendingPromotion=choices;renderPromotion();return;}moveSelected(choices[0]);return;}}
   if(side(game.b[i])===game.t){selected=selected===i?-1:i;renderLesson();return;}selected=-1;renderLesson();}
-function renderPromotion(){const existing=document.getElementById('promotionBox');if(existing)existing.remove();const box=document.createElement('div');box.id='promotionBox';box.className='info-card promotion-chooser';box.setAttribute('role','group');box.setAttribute('aria-label','Bauernumwandlung auswählen');const destination=pendingPromotion?.[0]?.[1];box.innerHTML='<h3>Bauer auf '+(destination===undefined?'Zielfeld':sq(destination))+' umwandeln</h3><div class="board-controls" style="margin-top:10px">'+pendingPromotion.map(m=>`<button class="btn small" data-promotion="${m[2]}" aria-label="Bauer in ${({q:'Dame',r:'Turm',b:'Läufer',n:'Springer'})[m[2]]} umwandeln">${m[2]==='q'?'Dame':m[2]==='r'?'Turm':m[2]==='b'?'Läufer':'Springer'}</button>`).join('')+'<button class="btn small" data-action="cancel-promotion">Abbrechen</button></div>';const host=document.querySelector('.board-card')||document.querySelector('.lesson-info')||main;host.prepend(box);}
+function renderPromotion(){
+ const existing=document.getElementById('promotionBox');if(existing)existing.remove();
+ document.getElementById('promotionBackdrop')?.remove();
+ if(!Array.isArray(pendingPromotion)||!pendingPromotion.length)return;
+ const names={q:'Dame',r:'Turm',b:'Läufer',n:'Springer'};
+ const options=pendingPromotion.map(m=>{
+  const code=game?.t===1?String(m[2]).toUpperCase():String(m[2]).toLowerCase();
+  return '<button class="btn promotion-choice" type="button" data-promotion="'+m[2]+'" aria-label="Bauer in '+names[m[2]]+' umwandeln">'+renderPiece(code)+'<span>'+names[m[2]]+'</span></button>';
+ }).join('');
+ const destination=pendingPromotion[0][1];
+ const backdrop=document.createElement('button');backdrop.id='promotionBackdrop';backdrop.className='promotion-backdrop';backdrop.type='button';backdrop.dataset.action='cancel-promotion';backdrop.setAttribute('aria-label','Bauernumwandlung abbrechen');
+ const box=document.createElement('div');box.id='promotionBox';box.className='info-card promotion-chooser';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Bauernumwandlung auswählen');
+ box.innerHTML='<h3>Bauer auf '+sq(destination)+' umwandeln</h3><p>Wähle die Figur für deinen Bauern. Du kannst Dame, Turm, Läufer oder Springer wählen.</p><div class="promotion-choices">'+options+'</div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn small" data-action="cancel-promotion">Abbrechen</button></div>';
+ document.body.appendChild(backdrop);document.body.appendChild(box);
+ box.querySelector('[data-promotion]')?.focus({preventScroll:true});
+}
 function undo(){if(!history.length)return;let snap=history[history.length-1].snapshot;game=cloneGame(snap.game);lessonPly=snap.ply;guided=snap.guided;lastMove=snap.lastMove;history=snap.history;if(guided&&game.t===-1&&history.length){snap=history[history.length-1].snapshot;game=cloneGame(snap.game);lessonPly=snap.ply;guided=snap.guided;lastMove=snap.lastMove;history=snap.history;}selected=-1;pendingPromotion=null;renderLesson();}
 function restart(){startLesson(activeLesson.id);}
 function showHint(){if(!guided)return;const e=activeLesson.lines[lessonPly];if(!e)return;const m=legal(game).find(x=>uci(x)===e[0]);if(!m){toast('Für diese Stellung gibt es in der Lektion keinen Hinweis.');return;}updateLessonMessage('Hinweis: Der gesuchte Zug ist '+san(game,m)+'. '+e[1],'');}
@@ -917,26 +976,47 @@ function updateBoardFullscreenButtons(){const active=document.body.classList.con
 async function toggleBoardFullscreen(){const entering=!document.body.classList.contains('board-fullscreen-mode');document.body.classList.toggle('board-fullscreen-mode',entering);if(entering&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen();}catch(e){/* The fixed overlay remains available when native fullscreen is denied. */}}else if(!entering&&document.fullscreenElement){try{await document.exitFullscreen();}catch(e){}}updateBoardFullscreenButtons();}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('board-fullscreen-mode')){document.body.classList.remove('board-fullscreen-mode');updateBoardFullscreenButtons();}});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('board-fullscreen-mode')){document.body.classList.remove('board-fullscreen-mode');if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});updateBoardFullscreenButtons();}});
-function handleAction(el){const a=el.dataset.action;if(a==='board-fullscreen'){toggleBoardFullscreen();return;}if(a==='open-academy')setPage('academy');if(a==='open-memory')setPage('memory');if(a==='open-tactics')setPage('tactics');if(a==='open-progress')setPage('progress');if(a==='page-retry')render();if(a==='cc-save')cmPageSaveChessCom();if(a==='cc-personal-start')cmStartPersonalTraining();if(a==='cc-personal-game')cmStartPersonalTraining(el.dataset.gameId);if(a==='cc-personal-error')cmStartPersonalTraining(el.dataset.gameId,el.dataset.errorIndex);if(a==='personal-next')cmPersonalTrainingNext();if(a==='personal-back')setPage('games');if(a==='personal-step-back')cmPersonalTrainingShowStep(cmPersonalTrainingStep-1);if(a==='personal-step-forward')cmPersonalTrainingShowStep(cmPersonalTrainingStep+1);if(a==='cc-sync'){cmChessComPaused=false;cmStartChessComSync(true);}if(a==='cc-continue')cmResumeChessComAnalysis();if(a==='cc-pause')cmPauseChessComAnalysis();if(a==='cc-study-error')cmStudyChessComError(el.dataset.gameId,el.dataset.errorIndex);if(a==='mastery-task')masteryStartTask(el.dataset.task);if(a==='engine-start')startEngineGame();if(a==='engine-retry')retryEngine();if(a==='engine-reset')startEngineGame(true);if(a==='engine-undo')engineUndo();if(a==='engine-replay-back')engineReplayStep(-1);if(a==='engine-replay-forward')engineReplayStep(1);if(a==='engine-replay-live')engineReplayLive();if(a==='engine-analyze')runCurrentAnalysis();if(a==='engine-review')startGameReview();if(a==='engine-coach-toggle')engineCoachToggle();if(a==='engine-coach-check')engineCoachToggleCheck(el.dataset.check);if(a==='engine-coach-confirm')engineConfirmMove();if(a==='engine-coach-cancel')engineCancelMove();if(a==='engine-pgn')downloadPGN();if(a==='analysis-run')runFenAnalysis();if(a==='analysis-explorer')loadOpeningExplorer();if(a==='analysis-use-game')useCurrentGamePosition();if(a==='tactic-mate')startMatePuzzle();if(a==='lesson')startLesson(el.dataset.id);if(a==='opening-detail'){activeOpeningV2=OPENING_LIBRARY.find(x=>x.id===el.dataset.id)||null;currentPage='opening-detail';render();updateNav();}if(a==='start-opening')startOpeningV2(el.dataset.id,el.dataset.variation,Number(el.dataset.side));if(a==='random-opening'){const op=OPENING_LIBRARY.find(x=>x.id===el.dataset.id);if(op){const pick=op.variations[Math.floor(Math.random()*op.variations.length)];startOpeningV2(op.id,pick.id);}}if(a==='switch-opening-var')startOpeningV2(el.dataset.id,el.dataset.variation,v2PlayerSide);if(a==='back-home')setPage('home');if(a==='filter'){activeFilter=el.dataset.filter;renderAcademy();}if(a==='undo')undo();if(a==='restart')restart();if(a==='v2-undo')v2Undo();if(a==='v2-restart')v2Restart();if(a==='v2-switch-side'&&activeOpeningV2&&activeVariationV2)startOpeningV2(activeOpeningV2.id,activeVariationV2.id,-v2PlayerSide);if(a==='v2-hint')v2Hint();if(a==='v2-plan')v2ShowPlan();if(a==='v2-free'){v2Guided=false;if(game)game.lastExplanation='Freies Erkunden ist aktiv. Du kannst jetzt beide Farben selbst spielen.';renderV2Lesson();}if(a==='piece-set')updateSettings('pieceSet',el.dataset.value);if(a==='board-theme')updateSettings('boardTheme',el.dataset.value);if(a==='toggle-coordinates')updateSettings('coordinates',!settings.coordinates);if(a==='settings-reset'){settings={pieceSet:'classic',boardTheme:'green',coordinates:true,pieceAnimationMs:220};saveSettings();applyAppearance();renderSettings();}if(a==='hint')showHint();if(a==='show-plan')showPlan();if(a==='cancel-promotion'){pendingPromotion=null;document.getElementById('promotionBox')?.remove();}if(a==='reveal-quiz')revealQuiz();if(a==='next-quiz'){quizChoice=null;quizRevealed=false;renderMemory();}if(a==='export')exportData();if(a==='reset-data')resetData();if(a==='v4-local-next')v4NextLocalPuzzle();if(a==='v4-daily')loadV4DailyPuzzle();if(a==='v4-hint')v4PuzzleHint();if(a==='v4-restart')v4RestartPuzzle();if(a==='v4-open-memory')setPage('memory');if(a==='v4-open-analysis')v4OpenPuzzleInAnalysis();if(a==='v4-plan-mini')v4StartPlan('mini');if(a==='v4-plan-deep')v4StartPlan('deep');}
+function handleAction(el){const a=el.dataset.action;if(a==='board-fullscreen'){toggleBoardFullscreen();return;}if(a==='open-academy')setPage('academy');if(a==='open-memory')setPage('memory');if(a==='open-tactics')setPage('tactics');if(a==='open-progress')setPage('progress');if(a==='page-retry')render();if(a==='cc-save')cmPageSaveChessCom();if(a==='cc-personal-start')cmStartPersonalTraining();if(a==='cc-personal-game')cmStartPersonalTraining(el.dataset.gameId);if(a==='cc-personal-error')cmStartPersonalTraining(el.dataset.gameId,el.dataset.errorIndex);if(a==='personal-next')cmPersonalTrainingNext();if(a==='personal-back')setPage('games');if(a==='personal-step-back')cmPersonalTrainingShowStep(cmPersonalTrainingStep-1);if(a==='personal-step-forward')cmPersonalTrainingShowStep(cmPersonalTrainingStep+1);if(a==='cc-sync'){cmChessComPaused=false;cmStartChessComSync(true);}if(a==='cc-continue')cmResumeChessComAnalysis();if(a==='cc-pause')cmPauseChessComAnalysis();if(a==='cc-study-error')cmStudyChessComError(el.dataset.gameId,el.dataset.errorIndex);if(a==='mastery-task')masteryStartTask(el.dataset.task);if(a==='mastery-quick-start')masteryQuickStart();if(a==='engine-start')startEngineGame();if(a==='engine-retry')retryEngine();if(a==='engine-reset')startEngineGame(true);if(a==='engine-undo')engineUndo();if(a==='engine-replay-back')engineReplayStep(-1);if(a==='engine-replay-forward')engineReplayStep(1);if(a==='engine-replay-live')engineReplayLive();if(a==='engine-analyze')runCurrentAnalysis();if(a==='engine-review')startGameReview();if(a==='engine-coach-toggle')engineCoachToggle();if(a==='engine-coach-check')engineCoachToggleCheck(el.dataset.check);if(a==='engine-coach-confirm')engineConfirmMove();if(a==='engine-coach-cancel')engineCancelMove();if(a==='engine-pgn')downloadPGN();if(a==='analysis-run')runFenAnalysis();if(a==='analysis-explorer')loadOpeningExplorer();if(a==='analysis-use-game')useCurrentGamePosition();if(a==='tactic-mate')startMatePuzzle();if(a==='lesson')startLesson(el.dataset.id);if(a==='opening-detail'){activeOpeningV2=OPENING_LIBRARY.find(x=>x.id===el.dataset.id)||null;currentPage='opening-detail';render();updateNav();}if(a==='start-opening')startOpeningV2(el.dataset.id,el.dataset.variation,Number(el.dataset.side));if(a==='random-opening'){const op=OPENING_LIBRARY.find(x=>x.id===el.dataset.id);if(op){const pick=op.variations[Math.floor(Math.random()*op.variations.length)];startOpeningV2(op.id,pick.id);}}if(a==='switch-opening-var')startOpeningV2(el.dataset.id,el.dataset.variation,v2PlayerSide);if(a==='back-home')setPage('home');if(a==='filter'){activeFilter=el.dataset.filter;renderAcademy();}if(a==='undo')undo();if(a==='restart')restart();if(a==='v2-undo')v2Undo();if(a==='v2-restart')v2Restart();if(a==='v2-switch-side'&&activeOpeningV2&&activeVariationV2)startOpeningV2(activeOpeningV2.id,activeVariationV2.id,-v2PlayerSide);if(a==='v2-hint')v2Hint();if(a==='v2-plan')v2ShowPlan();if(a==='v2-free'){v2Guided=false;if(game)game.lastExplanation='Freies Erkunden ist aktiv. Du kannst jetzt beide Farben selbst spielen.';renderV2Lesson();}if(a==='piece-set')updateSettings('pieceSet',el.dataset.value);if(a==='board-theme')updateSettings('boardTheme',el.dataset.value);if(a==='toggle-coordinates')updateSettings('coordinates',!settings.coordinates);if(a==='settings-reset'){settings={pieceSet:'classic',boardTheme:'green',coordinates:true,pieceAnimationMs:220};saveSettings();applyAppearance();renderSettings();}if(a==='hint')showHint();if(a==='show-plan')showPlan();if(a==='cancel-promotion'){pendingPromotion=null;document.getElementById('promotionBox')?.remove();document.getElementById('promotionBackdrop')?.remove();}if(a==='reveal-quiz')revealQuiz();if(a==='next-quiz'){quizChoice=null;quizRevealed=false;renderMemory();}if(a==='export')exportData();if(a==='reset-data')resetData();if(a==='v4-local-next')v4NextLocalPuzzle();if(a==='v4-daily')loadV4DailyPuzzle();if(a==='v4-hint')v4PuzzleHint();if(a==='v4-restart')v4RestartPuzzle();if(a==='v4-open-memory')setPage('memory');if(a==='v4-open-analysis')v4OpenPuzzleInAnalysis();if(a==='v4-plan-mini')v4StartPlan('mini');if(a==='v4-plan-deep')v4StartPlan('deep');}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='pieceAnimationSpeed'){const ms=Math.max(80,Math.min(1000,Number(e.target.value)||220));settings.pieceAnimationMs=ms;const label=document.getElementById('pieceAnimationValue');if(label)label.textContent=ms+' ms';}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='pieceAnimationSpeed'){settings.pieceAnimationMs=Math.max(80,Math.min(1000,Number(e.target.value)||220));saveSettings();}});
 let boardPointerDrag=null,boardIgnoredClick=null;
 function boardDragRestore(drag){if(!drag)return;if(drag.originalPiece?.isConnected)drag.originalPiece.style.opacity='';drag.ghost?.remove();}
-function boardDragReturn(drag){if(!drag)return;const ghost=drag.ghost;if(!ghost){boardDragRestore(drag);return;}const from=ghost.style.transform||'translate3d(0,0,0)';const animation=ghost.animate([{transform:from},{transform:'translate3d(0,0,0)'}],{duration:120,easing:'cubic-bezier(.22,.72,.24,1)'});animation.onfinish=()=>boardDragRestore(drag);animation.oncancel=()=>boardDragRestore(drag);}
+function boardDragReturn(drag){if(!drag)return;const ghost=drag.ghost;if(!ghost){boardDragRestore(drag);return;}const from=ghost.style.transform||'translate3d(0,0,0)';const animation=ghost.animate([{transform:from},{transform:'translate3d(0,0,0)'}],{duration:140,easing:'cubic-bezier(.22,.72,.24,1)'});animation.onfinish=()=>boardDragRestore(drag);animation.oncancel=()=>boardDragRestore(drag);}
+function boardSquareAtPoint(x,y){
+ const hit=document.elementFromPoint(x,y)?.closest?.('[data-square]');
+ if(hit&&hit.isConnected)return hit;
+ for(const el of main.querySelectorAll('.chessboard [data-square]')){
+  const rect=el.getBoundingClientRect();
+  if(x>=rect.left&&x<=rect.right&&y>=rect.top&&y<=rect.bottom)return el;
+ }
+ return null;
+}
+function boardShowDragTargets(from){
+ const squares=main.querySelectorAll('.chessboard [data-square]');
+ squares.forEach(el=>el.classList.remove('selected','target','capture-target'));
+ main.querySelector('.chessboard [data-square="'+from+'"]')?.classList.add('selected');
+ for(const move of legal(game).filter(m=>m[0]===from)){
+  const target=main.querySelector('.chessboard [data-square="'+move[1]+'"]');
+  target?.classList.add(game.b[move[1]]==='.'?'target':'capture-target');
+ }
+}
 document.addEventListener('pointerdown',event=>{
  const square=event.target?.closest?.('[data-square]');
  if(!square||event.button!==0||!game||pendingPromotion||status(game).done)return;
  if(currentPage==='engine'&&(engineBusy||engineReplayIndex!==null||enginePendingMove||game.t!==enginePlayerSide))return;
+ if(currentPage==='personal'&&cmPersonalTrainingStatus!=='prompt')return;
+ if(currentPage==='tactics'&&(!v4Puzzle||v4Puzzle.status!=='active'))return;
  const from=Number(square.dataset.square);
  if(side(game.b[from])!==game.t)return;
- clearBoardMoveFlight();
  const originalPiece=square.querySelector('.board-piece');
  if(!originalPiece)return;
+ clearBoardMoveFlight();
  const rect=originalPiece.getBoundingClientRect(),ghost=originalPiece.cloneNode(true);
  ghost.classList.add('cm-piece-flight');
  Object.assign(ghost.style,{position:'fixed',left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',display:'grid',placeItems:'center',margin:'0',pointerEvents:'none',zIndex:'10050',transform:'translate3d(0,0,0)',transformOrigin:'top left',opacity:'1'});
  document.body.appendChild(ghost);originalPiece.style.opacity='0';
- boardPointerDrag={from,pointerId:event.pointerId,x:event.clientX,y:event.clientY,rect,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,originalPiece,ghost,moved:false};
+ boardPointerDrag={from,pointerId:event.pointerId,x:event.clientX,y:event.clientY,rect,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,originalPiece,ghost,moved:false,wasSelected:selected===from};
+ selected=from;boardShowDragTargets(from);event.preventDefault();
 });
 document.addEventListener('pointermove',event=>{
  const drag=boardPointerDrag;if(!drag||drag.pointerId!==event.pointerId)return;
@@ -945,46 +1025,55 @@ document.addEventListener('pointermove',event=>{
  drag.moved=true;
  const left=event.clientX-drag.offsetX,top=event.clientY-drag.offsetY;
  drag.ghost.style.transform='translate3d('+(left-drag.rect.left)+'px,'+(top-drag.rect.top)+'px,0)';
+ event.preventDefault();
 });
 document.addEventListener('pointerup',event=>{
  const drag=boardPointerDrag;if(!drag||drag.pointerId!==event.pointerId)return;
  boardPointerDrag=null;
- if(!drag.moved){boardDragRestore(drag);return;}
- const target=document.elementFromPoint(event.clientX,event.clientY)?.closest?.('[data-square]');
- const to=target?Number(target.dataset.square):-1;
- boardIgnoredClick={from:drag.from,to,time:Date.now()};
- event.preventDefault();
+ const didMove=drag.moved||Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>=7;
+ if(!didMove){
+  boardDragRestore(drag);boardIgnoredClick={from:drag.from,to:drag.from,time:Date.now()};
+  if(drag.wasSelected){selected=-1;main.querySelectorAll('.chessboard .square').forEach(el=>el.classList.remove('selected','target','capture-target'));}
+  return;
+ }
+ const target=boardSquareAtPoint(event.clientX,event.clientY),to=target?Number(target.dataset.square):-1;
+ boardIgnoredClick={from:drag.from,to,time:Date.now()};event.preventDefault();
  const move=to>=0?legal(game).find(m=>m[0]===drag.from&&m[1]===to):null;
  if(!move){boardDragReturn(drag);return;}
  const targetRect=target.getBoundingClientRect(),left=targetRect.left+(targetRect.width-drag.rect.width)/2,top=targetRect.top+(targetRect.height-drag.rect.height)/2;
  const current=drag.ghost.style.transform||'translate3d(0,0,0)';
  const landing='translate3d('+(left-drag.rect.left)+'px,'+(top-drag.rect.top)+'px,0)';
- const duration=Math.max(80,Math.min(220,Math.round((Number(settings.pieceAnimationMs)||220)*.55)));
- const delayedPromotion=!!move[2];
- const waitingForCoach=currentPage==='engine'&&engineCoachMode&&!enginePuzzleMode;
- boardSuppressNextAnimation=!delayedPromotion&&!waitingForCoach;
- selected=drag.from;
- boardClick(to);
+ const duration=Math.max(80,Math.min(240,Math.round((Number(settings.pieceAnimationMs)||220)*.6)));
+ boardSuppressNextAnimation=true;selected=drag.from;boardClick(to);
  const animation=drag.ghost.animate([{transform:current},{transform:landing}],{duration,easing:'cubic-bezier(.22,.72,.24,1)'});
- animation.onfinish=()=>boardDragRestore(drag);
- animation.oncancel=()=>boardDragRestore(drag);
+ animation.onfinish=()=>boardDragRestore(drag);animation.oncancel=()=>boardDragRestore(drag);
 });
 document.addEventListener('pointercancel',event=>{
  const drag=boardPointerDrag;if(drag?.pointerId!==event.pointerId)return;
  boardPointerDrag=null;boardDragReturn(drag);
 });
-document.addEventListener('click',e=>{const ignoredSquare=e.target?.closest?.('[data-square]');if(boardIgnoredClick&&Date.now()-boardIgnoredClick.time<800&&ignoredSquare&&[boardIgnoredClick.from,boardIgnoredClick.to].includes(Number(ignoredSquare.dataset.square))){boardIgnoredClick=null;return;}if(boardIgnoredClick&&Date.now()-boardIgnoredClick.time>=800)boardIgnoredClick=null;const nav=e.target.closest('[data-page]');if(nav){setPage(nav.dataset.page);return;}const square=e.target.closest('[data-square]');if(square){boardClick(Number(square.dataset.square));return;}const promotion=e.target.closest('[data-promotion]');if(promotion&&pendingPromotion){const m=pendingPromotion.find(x=>x[2]===promotion.dataset.promotion);if(m){if(currentPage==='personal')cmPersonalTrainingMakeMove(m);else if(currentPage==='tactics')v4AttemptPuzzleMove(m);else if(currentPage==='v2lesson')v2MoveSelected(m);else if(currentPage==='engine'){pendingPromotion=null;engineQueueMove(m);}else moveSelected(m);}return;}const quiz=e.target.closest('[data-quiz]');if(quiz&&!quizRevealed){quizChoice=Number(quiz.dataset.quiz);document.querySelectorAll('[data-quiz]').forEach(b=>b.classList.toggle('selected',b===quiz));const checkButton=document.querySelector('[data-action="reveal-quiz"]');if(checkButton)checkButton.disabled=false;return;}const grade=e.target.closest('[data-grade]');if(grade){gradeQuiz(grade.dataset.grade);return;}const action=e.target.closest('[data-action]');if(action){handleAction(action);return;}
+document.addEventListener('click',e=>{const ignoredSquare=e.target?.closest?.('[data-square]');if(boardIgnoredClick&&Date.now()-boardIgnoredClick.time<800&&ignoredSquare&&[boardIgnoredClick.from,boardIgnoredClick.to].includes(Number(ignoredSquare.dataset.square))){boardIgnoredClick=null;return;}if(boardIgnoredClick&&Date.now()-boardIgnoredClick.time>=800)boardIgnoredClick=null;const nav=e.target.closest('[data-page]');if(nav){setPage(nav.dataset.page);return;}const square=e.target.closest('[data-square]');if(square){boardClick(Number(square.dataset.square));return;}const promotion=e.target.closest('[data-promotion]');if(promotion&&pendingPromotion){const m=pendingPromotion.find(x=>x[2]===promotion.dataset.promotion);if(m){pendingPromotion=null;document.getElementById('promotionBox')?.remove();document.getElementById('promotionBackdrop')?.remove();if(currentPage==='personal')cmPersonalTrainingMakeMove(m);else if(currentPage==='tactics')v4AttemptPuzzleMove(m);else if(currentPage==='v2lesson')v2MoveSelected(m);else if(currentPage==='engine')engineQueueMove(m);else moveSelected(m);}return;}const quiz=e.target.closest('[data-quiz]');if(quiz&&!quizRevealed){quizChoice=Number(quiz.dataset.quiz);document.querySelectorAll('[data-quiz]').forEach(b=>b.classList.toggle('selected',b===quiz));const checkButton=document.querySelector('[data-action="reveal-quiz"]');if(checkButton)checkButton.disabled=false;return;}const grade=e.target.closest('[data-grade]');if(grade){gradeQuiz(grade.dataset.grade);return;}const action=e.target.closest('[data-action]');if(action){handleAction(action);return;}
   const select=e.target.closest('[data-v3-setting]');if(select){if(select.dataset.v3Setting==='strength')engineStrength=Number(select.value);if(select.dataset.v3Setting==='style')engineStyle=select.value;if(select.dataset.v3Setting==='color')enginePlayerSide=Number(select.value);}});
 function exportData(){const blob=new Blob([JSON.stringify({app:'CHESS MASTERY',version:4,exportedAt:new Date().toISOString(),data,settings},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='chess-mastery-fortschritt.json';a.click();URL.revokeObjectURL(url);toast('Export vorbereitet.');}
 function resetData(){if(!confirm('Möchtest du deinen lokal gespeicherten Lernfortschritt wirklich zurücksetzen?'))return;data={done:{},review:{},sessions:0,moves:0,minutes:0,last:null,v2Done:{},v4:JSON.parse(JSON.stringify(V4_DEFAULTS))};for(const card of V4_TACTIC_CARDS)data.review[card.id]={stage:0,due:Date.now(),last:null,lastResult:null};saveData();renderProgress();toast('Lernfortschritt zurückgesetzt.');}
 
 // CHESS MASTERY V3: Stockfish WebAssembly, sparring, analysis and opening explorer.
 const V3_ENGINE_WASM_URL='https://unpkg.com/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm';
-const V3_ENGINE_URL='./stockfish-worker.js?v=5.3.2#'+encodeURIComponent(V3_ENGINE_WASM_URL);
+const V3_ENGINE_URL='./stockfish-worker.js?v=5.4.0#'+encodeURIComponent(V3_ENGINE_WASM_URL);
 let engineWorker=null,engineBlobUrl=null,engineReady=false,engineBusy=false,engineTask=null,engineFailure='',engineInitTimer=null,engineSearchTimer=null,engineStrength=8,engineStyle='balanced',enginePlayerSide=1,engineLines=[],engineLastEval=null,engineGameHistory=[],engineGameMoves=[],enginePuzzleMode=false;
 let engineReplayIndex=null,engineReplayAnimationMove=null,engineHintLines=[],engineHintFen="",engineCoachMode=data.v5.coachMode!==false,enginePendingMove=null,engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};
 function engineResetCoachChecks(){engineCoachChecks={threat:false,forcing:false,reply:false,safety:false};}
-function engineQueueMove(m){if(engineReplayIndex!==null)return;if(engineCoachMode&&!enginePuzzleMode){enginePendingMove=m.slice();engineResetCoachChecks();selected=-1;pendingPromotion=null;renderEngine();engineLog('Vor dem Zug: Arbeite die vier Denkfragen ehrlich durch.');return;}engineCommitMove(m);}
+function engineQueueMove(m){
+ if(engineReplayIndex!==null)return;
+ if(m&&m[2]){
+  const names={q:'Dame',r:'Turm',b:'Läufer',n:'Springer'};
+  engineCommitMove(m);
+  engineLog('Bauer wurde zur '+(names[m[2]]||'Figur')+' umgewandelt. Der Denk-Coach bleibt für deinen nächsten Zug aktiv.');
+  return;
+ }
+ if(engineCoachMode&&!enginePuzzleMode){enginePendingMove=m.slice();engineResetCoachChecks();selected=-1;pendingPromotion=null;renderEngine();engineLog('Vor dem Zug: Arbeite die vier Denkfragen ehrlich durch.');return;}
+ engineCommitMove(m);
+}
 function engineCommitMove(m){enginePendingMove=null;engineResetCoachChecks();engineHintLines=[];engineHintFen='';enginePushMove(m,'player');selected=-1;pendingPromotion=null;if(!status(game).done)requestEngine('move',fen(game),Math.max(8,10+Math.floor(engineStrength/3)));renderEngine();if(status(game).done)engineLog(status(game).text);}
 function engineCoachToggle(){engineCoachMode=!engineCoachMode;data.v5.coachMode=engineCoachMode;if(!engineCoachMode&&enginePendingMove){enginePendingMove=null;engineResetCoachChecks();}saveData();renderEngine();toast(engineCoachMode?'Denk-Coach aktiviert.':'Denk-Coach pausiert.');}
 function engineCoachToggleCheck(key){if(!Object.prototype.hasOwnProperty.call(engineCoachChecks,key)||!enginePendingMove)return;engineCoachChecks[key]=!engineCoachChecks[key];renderEngine();}
@@ -1090,7 +1179,7 @@ function engineMessage(line){
    const goodAlternative=Number.isFinite(loss)&&loss<=0.35;
    const review=cmRecordPersonalResult(goodAlternative);
    const firstReply=pv.length?(()=>{try{const p=parseFen(task.fen),m=legal(p).find(x=>uci(x)===pv[0]);return m?san(p,m):pv[0];}catch(e){return pv[0];}})():'';
-   let message=(goodAlternative?'Guter Zug! Deine Alternative liegt in der Engine-Schätzung nahe genug am besten Kandidaten.':'Das ist weiterhin ein Lernpunkt. Die Engine sieht einen deutlichen Unterschied zum besten Kandidaten.')+'\\n\\nStockfish-Antwort: '+(pv.length?pvSan(task.fen,pv):'Keine Hauptvariante verfügbar.');
+   let message=(goodAlternative?'Guter Zug! Deine Alternative liegt in der Engine-Schätzung nahe genug am besten Kandidaten.':'Das ist weiterhin ein Lernpunkt. Die Engine sieht einen deutlichen Unterschied zum besten Kandidaten.')+'\\n\\nStockfish-Antwort: '+(pv.length?pvSan(task.fen,pv):'Keine Hauptvariante verfügbar.')+'\\n\\n'+cmPersonalTakeaway(cmPersonalTrainingCurrent,cmPersonalTrainingCurrent?.bestMove);
    if(firstReply)message+='\\n\\nStockfish spielt als Nächstes: '+firstReply+'. Nutze die Pfeile unter dem Brett, um die Variante Zug für Zug nachzuvollziehen.';
    if(info.mate!==null&&info.mate!==undefined&&info.mate>0)message+='\\n\\nStockfish erkennt eine erzwungene Mattfolge gegen dich in '+info.mate+' Zügen.';
    else if(info.cp!==null&&info.cp!==undefined)message+='\\n\\nBewertungsverlust gegenüber dem besten Kandidaten: '+Math.max(0,loss).toFixed(2)+' Bauern aus deiner Sicht.';
@@ -1849,6 +1938,17 @@ function cmPersonalReview(item){
 function cmPersonalDueCount(){
  return cmPersonalErrors().filter(e=>Number(e.review?.due||0)<=Date.now()).length;
 }
+function cmPersonalTakeaway(item,bestSan){
+ const phase=item?.phase||'middlegame',kind=String(item?.kind||'').toLowerCase(),move=String(bestSan||item?.bestMove||''),notes=[];
+ if(phase==='opening')notes.push('Eröffnung: Entwicklung, Zentrum und Königssicherheit zusammen prüfen.');
+ else if(phase==='endgame')notes.push('Endspiel: König aktivieren und Freibauern vor automatischen Tauschen bewerten.');
+ else notes.push('Mittelspiel: mehrere Kandidaten prüfen und die stärkste gegnerische Antwort berechnen.');
+ if(/blunder|grober|patzer/.test(kind))notes.push('Vor jedem Zug gegnerische Schachs, Schlagzüge und direkte Drohungen suchen.');
+ if(move.includes('#'))notes.push('Mattmotiv: zuerst alle forcing moves und Fluchtfelder des Königs prüfen.');
+ else if(move.includes('+'))notes.push('Schachgebot: die legalen Antworten des Gegners vollständig durchrechnen.');
+ else if(move.includes('x'))notes.push('Schlagzug: auch Rückschlag und Deckung des Zielfeldes kontrollieren.');
+ return 'Merksatz: '+notes.join(' ');
+}
 function cmRecordPersonalResult(correct){
  const item=cmPersonalTrainingCurrent;if(!item||cmPersonalTrainingRecorded)return;
  const state=cmChessComState();if(!state.trainingReviews||typeof state.trainingReviews!=="object")state.trainingReviews={};
@@ -1935,7 +2035,7 @@ function cmPersonalTrainingMakeMove(m){
   const fullLine=Array.isArray(item.bestLine)?item.bestLine:[];
   const replyLine=fullLine.length&&String(fullLine[0]).toLowerCase()===playedUci?fullLine.slice(1):[];
   const line=fullLine.length?pvSan(item.beforeFen,fullLine):item.bestMove;
-  cmPersonalTrainingMessage='Richtig! Du hast den gespeicherten Stockfish-Kandidaten gefunden: '+playedSan+'.'+(line?'\\n\\nBeste gespeicherte Fortsetzung: '+line:'')+'\\n\\nWiederholung geplant: in '+([1,3,7,14,30][Math.max(0,(review?.stage||1)-1)])+' Tagen.';
+  cmPersonalTrainingMessage='Richtig! Du hast den gespeicherten Stockfish-Kandidaten gefunden: '+playedSan+'.'+(line?'\\n\\nBeste gespeicherte Fortsetzung: '+line:'')+'\\n\\n'+cmPersonalTakeaway(item,playedSan)+'\\n\\nWiederholung geplant: in '+([1,3,7,14,30][Math.max(0,(review?.stage||1)-1)])+' Tagen.';
   cmPersonalTrainingAppendPv(afterFen,replyLine);
   if(cmPersonalTrainingHistory.length>2)cmPersonalTrainingShowStep(2);else renderPersonalTraining();
   return;
@@ -1945,7 +2045,7 @@ function cmPersonalTrainingMakeMove(m){
   cmRecordPersonalResult(false);cmPersonalTrainingStatus='answered';
   const line=pvSan(afterFen,item.playedLine);let mateText='';
   if(Number(item.playedMate)>0)mateText='\\n\\nStockfish sah nach diesem damaligen Zug eine erzwungene Mattfolge gegen dich in '+item.playedMate+' Zügen.';
-  cmPersonalTrainingMessage='Das war dein damaliger Zug ('+playedSan+'). Die gespeicherte Stockfish-Analyse maß einen Bewertungsverlust von ungefähr '+Number(item.loss||0).toFixed(2)+' Bauern.\\n\\nBesser wäre: '+(item.bestMove||'—')+'.'+(line?'\\n\\nStärkste Antwort nach deinem Zug: '+line:'')+mateText;
+  cmPersonalTrainingMessage='Das war dein damaliger Zug ('+playedSan+'). Die gespeicherte Stockfish-Analyse maß einen Bewertungsverlust von ungefähr '+Number(item.loss||0).toFixed(2)+' Bauern.\\n\\nBesser wäre: '+(item.bestMove||'—')+'.'+(line?'\\n\\nStärkste Antwort nach deinem Zug: '+line:'')+'\\n\\n'+cmPersonalTakeaway(item,item.bestMove)+mateText;
   cmPersonalTrainingAppendPv(afterFen,item.playedLine);
   if(cmPersonalTrainingHistory.length>2)cmPersonalTrainingShowStep(2);else renderPersonalTraining();
   return;
@@ -2020,7 +2120,7 @@ function cmPageSaveChessCom(){
 /* CHESS MASTERY PWA: zuverlässige Updates.
    Ein neuer Worker übernimmt automatisch; Navigationen fragen zuerst das Netz ab.
    Offline wird die zuletzt gespeicherte App-Shell verwendet. */
-const CHESS_MASTERY_RELEASE = "5.3.2";
+const CHESS_MASTERY_RELEASE = "5.4.0";
 const cmVersionLabel=document.getElementById("cmVersionLabel");
 if(cmVersionLabel)cmVersionLabel.textContent=CHESS_MASTERY_RELEASE;
 cmInitPromise=cmInit();

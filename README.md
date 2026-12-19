@@ -93,3 +93,12 @@ Stockfish ist Open-Source-Software unter GPL-3.0. Die in der App verwendeten Sto
 - Leaving fullscreen restores the same move history; the live Stockfish best-move panel remains visible below the board.
 - Regression coverage checks the history before, during and after fullscreen.
 - Existing Chess.com-style piece-flight animation remains active for tap moves, drag-and-drop and Stockfish replies.
+
+
+## Release 5.4.0 – Chess-style board, promotion and adaptive quick training
+- Added original, self-contained Staunton-style vector artwork for king, queen, rook, bishop, knight and pawn as the default piece set.
+- Legal destination dots and capture rings now appear immediately when a piece is picked up for dragging, not only after tap selection.
+- Drag target detection uses both browser hit-testing and measured square geometry.
+- Promotion uses a centered mobile-friendly chooser with a dim backdrop and all four piece choices. Engine promotion is committed immediately even when the pre-move thinking coach is enabled.
+- Added a one-tap five-minute Smart Training entry on the dashboard and Master Path. Due positions from the user's own analyzed Chess.com games are prioritized; without personal positions, the session loads the Lichess daily puzzle and has offline puzzles as fallback.
+- Personal error feedback ends with a concise, position-aware takeaway while preserving the existing spaced review schedule.
