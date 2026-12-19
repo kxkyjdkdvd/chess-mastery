@@ -316,7 +316,21 @@ try {
   if (dragTargetMarkers < 2) throw new Error("Legal target dots must appear as soon as a piece is picked up for dragging.");
   await page.mouse.move(dragTo.x + dragTo.width / 2, dragTo.y + dragTo.height / 2, { steps: 6 });
   await page.mouse.up();
-  await page.waitForFunction(() => engineGameMoves.some(move => move.uci === "e2e4"));
+  try {
+    await page.waitForFunction(() => engineGameMoves.some(move => move.uci === "e2e4"), undefined, { timeout: 5000 });
+  } catch (error) {
+    const debug = await page.evaluate(() => ({
+      drag: window.__cmDragDebug || null,
+      pointerActive: !!boardPointerDrag,
+      selected,
+      currentPage,
+      gameFen: fen(game),
+      moves: engineGameMoves.map(move => move.uci),
+      engineBusy,
+      engineTask: engineTask?.kind || null
+    }));
+    throw new Error("Drag failed to commit e2-e4: " + JSON.stringify(debug) + " · " + error.message);
+  }
   await page.waitForFunction(() => engineGameMoves.length >= 2 && !engineBusy && engineTask === null, undefined, { timeout: 90000 });
   await page.waitForFunction(() => window.__cmPieceFlightCount >= 2, undefined, { timeout: 10000 });
   await page.waitForSelector('#engineBestMoves [data-engine-hints-ready="true"]', { timeout: 90000 });
