@@ -367,7 +367,8 @@ try {
   if (await page.locator('#promotionBox [data-promotion]').count() !== 4) throw new Error("Promotion chooser must offer queen, rook, bishop and knight.");
   await page.locator('#promotionBox [data-promotion="q"]').click();
   await page.waitForFunction(() => game.b[3] === "Q" && status(game).done && checked(game));
-  if (enginePendingMove !== null || !engineGameMoves.some(move => move.uci === "d7d8q")) throw new Error("White's promotion must commit immediately even while the pre-move coach is enabled.");
+  const whitePromotionCommitted = await page.evaluate(() => enginePendingMove === null && engineGameMoves.some(move => move.uci === "d7d8q"));
+  if (!whitePromotionCommitted) throw new Error("White's promotion must commit immediately even while the pre-move coach is enabled.");
   if (!(await page.locator('.cm-mate-overlay').count())) throw new Error("White's promotion checkmate did not show the checkmate animation.");
   console.log("White promotion passed: d7-d8=Q works and checkmate animation appears.");
   await page.evaluate(() => {
